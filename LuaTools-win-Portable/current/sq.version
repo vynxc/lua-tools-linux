@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+<metadata>
+<id>LuaTools</id>
+<title>LuaTools</title>
+<description>LuaTools</description>
+<authors>LuaTools</authors>
+<version>1.3.4</version>
+<channel>win</channel>
+<mainExe>LuaTools.exe</mainExe>
+<os>win</os>
+<rid>win</rid>
+<runtimeDependencies>net8-x64-desktop</runtimeDependencies>
+<shortcutLocations>Desktop,StartMenuRoot</shortcutLocations>
+<shortcutAumid>velopack.LuaTools</shortcutAumid>
+</metadata>
+</package>

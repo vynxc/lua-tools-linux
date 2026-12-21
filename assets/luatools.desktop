@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LuaTools
+GenericName=Steam Lua manager
+Comment=LuaTools Linux native port
+Exec=luatools %u
+Icon=luatools
+Terminal=false
+Categories=Game;Utility;
+StartupWMClass=luatools
+MimeType=x-scheme-handler/luatools;
