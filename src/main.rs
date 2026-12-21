@@ -22,7 +22,7 @@ fn main() {
         .iter()
         .find(|a| a.to_ascii_lowercase().starts_with("luatools://"))
         .cloned();
-    if let Err(e) = luatools::gui::run(startup_url) {
+    if let Err(e) = luatools::ui::run(startup_url) {
         eprintln!("luatools: {e}");
         std::process::exit(1);
     }

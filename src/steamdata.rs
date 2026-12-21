@@ -780,7 +780,22 @@ impl SteamDepotInfo {
                 }
             }
         }
+        let cache_path = paths::metadata_cache_dir().join(format!("depots_{app_id}.json"));
+        if let Some(info) = std::fs::read_to_string(&cache_path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<AppDepotInfo>(&text).ok())
+        {
+            if let Ok(mut guard) = self.cache.lock() {
+                guard.insert(app_id, (Some(info.clone()), Instant::now()));
+            }
+            return Some(info);
+        }
         let info = self.fetch(app_id).await;
+        if let Some(info) = info.as_ref() {
+            if let Ok(text) = serde_json::to_string(info) {
+                let _ = paths::atomic_write_text(&cache_path, &text);
+            }
+        }
         if let Ok(mut guard) = self.cache.lock() {
             guard.insert(app_id, (info.clone(), Instant::now()));
         }

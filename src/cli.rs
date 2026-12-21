@@ -45,7 +45,6 @@ pub async fn run(args: Vec<String>) -> i32 {
         "install" => cmd_install(&core, &args[2..]),
         "vault" => cmd_vault(&core, &args[2..]),
         "fixes" => cmd_fixes(&core, &args[2..]).await,
-        "plugin" => cmd_plugin(&core, &args[2..]).await,
         "dispatch" => cmd_dispatch(&core, &args[2..]).await,
         "depot-download" => cmd_depot_download(&core, &args[2..]).await,
         "launch" => cmd_launch(&core, &args[2..]),
@@ -83,14 +82,13 @@ Usage:\n\
   luatools install <file>...       Install dropped .lua/.manifest/.zip files\n\
   luatools vault <appid>           List saved lua variants/presets\n\
   luatools fixes <appid>           List available Denuvo fixes\n\
-  luatools plugin status|install|uninstall\n\
   luatools dispatch <METHOD> <path> [jsonBody]\n\
   luatools depot-download <appid> <depot> <manifest> <outDir>\n\
   luatools launch <appid>          Show Steam launch options from appinfo.vdf\n\
   luatools stats <appid>           Show achievements/stats schema summary\n\
   luatools stats-set <appid> <api_name> <value>\n\
   luatools ach-set <appid> <api_name> <true|false>\n\
-  luatools serve                   Run the local plugin bridge on 127.0.0.1:{}\n\
+  luatools serve                   Run the local HTTP bridge on 127.0.0.1:{}\n\
   luatools update-check            Check GitHub for a newer LuaTools release\n",
         config::APP_VERSION,
         config::BRIDGE_PORT
@@ -827,39 +825,6 @@ async fn cmd_update_check(core: &AppCore) -> Result<(), String> {
 #[allow(dead_code)]
 fn _status_debug(s: DownloadStatus) -> &'static str {
     s.as_str()
-}
-
-async fn cmd_plugin(core: &AppCore, args: &[String]) -> Result<(), String> {
-    let service = crate::plugin::PluginService::new(core.valid_steam_root(), core.github.clone());
-    match args.first().map(|s| s.as_str()).unwrap_or("status") {
-        "status" => {
-            let s = service.get_status(true).await;
-            println!("frontend: {}", s.frontend);
-            println!(
-                "installed_tag: {}",
-                s.installed_tag.unwrap_or_else(|| "-".into())
-            );
-            println!(
-                "latest_tag: {}",
-                s.latest_tag
-                    .unwrap_or_else(|| if s.offline { "offline" } else { "-" }.into())
-            );
-            println!("update_available: {}", s.update_available);
-            println!("offline: {}", s.offline);
-            println!("port_8080_busy: {}", s.port_8080_busy);
-            println!("cef_debug_port: {}", freebooter::cef_debug_port());
-        }
-        "install" => {
-            service.install(None::<fn(Option<f64>)>).await?;
-            println!("Plugin installed. Restart Steam to load it.");
-        }
-        "uninstall" => {
-            service.uninstall()?;
-            println!("Plugin removed.");
-        }
-        other => return Err(format!("unknown plugin command: {other}")),
-    }
-    Ok(())
 }
 
 async fn cmd_dispatch(core: &AppCore, args: &[String]) -> Result<(), String> {

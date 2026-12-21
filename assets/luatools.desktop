@@ -2,7 +2,7 @@
 Type=Application
 Name=LuaTools
 GenericName=Steam Lua manager
-Comment=LuaTools Linux native port
+Comment=Steam library, depots and source manager
 Exec=luatools %u
 Icon=luatools
 Terminal=false

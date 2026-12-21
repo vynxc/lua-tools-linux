@@ -37,6 +37,22 @@ pub fn details_dir() -> PathBuf {
     config_dir().join("details")
 }
 
+/// Local metadata caches used to keep pages populated while offline.
+pub fn metadata_cache_dir() -> PathBuf {
+    config_dir().join("cache").join("metadata")
+}
+
+/// Downloaded cover/header images are kept on disk keyed by URL hash.
+pub fn media_cache_dir() -> PathBuf {
+    config_dir().join("cache").join("media")
+}
+
+pub fn cached_media_path(url: &str) -> PathBuf {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(url.as_bytes());
+    media_cache_dir().join(format!("{}.img", hex::encode(digest)))
+}
+
 pub fn plugin_dir() -> PathBuf {
     config_dir().join("plugin")
 }
