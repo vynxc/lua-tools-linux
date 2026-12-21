@@ -362,6 +362,7 @@ pub struct AppOverview {
 pub struct AppFilterData {
     pub kind: Option<String>,
     pub genres: Vec<String>,
+    pub categories: Vec<String>,
     pub windows: bool,
     pub mac: bool,
     pub linux: bool,
@@ -573,6 +574,8 @@ pub struct AppSettings {
     pub minimize_to_tray: Option<bool>,
     #[serde(rename = "FastFetch", default)]
     pub fast_fetch: Option<bool>,
+    #[serde(rename = "WindowTint", default)]
+    pub window_tint: Option<bool>,
     #[serde(rename = "DnsMode", default)]
     pub dns_mode: Option<String>,
     /// Optional user-defined manifest source URL templates. Each entry can

@@ -96,7 +96,12 @@ impl Controller {
                     .home
                     .recent
                     .iter()
-                    .map(|tile| app.game_header_url(tile.app_id))
+                    .flat_map(|tile| {
+                        [
+                            app.game_header_url(tile.app_id),
+                            game_cover_url(tile.app_id),
+                        ]
+                    })
                     .collect();
                 for url in urls {
                     let _ = app.request_image(Some(&url));
@@ -136,37 +141,101 @@ impl Controller {
                     path,
                 })
                 .collect();
-            games.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+            games.sort_by(|a, b| b.modified.cmp(&a.modified));
+            let root = core.valid_steam_root();
+            let mut metas: HashMap<i64, GameMeta> = HashMap::new();
+            for g in &games {
+                let parsed = lua::parse_file(&g.path, g.app_id);
+                let mut meta = GameMeta {
+                    preset: vault
+                        .get_active_variant(g.app_id)
+                        .map(|v| v.display_label())
+                        .unwrap_or_else(|| "Default".into()),
+                    playtime_minutes: root
+                        .as_ref()
+                        .and_then(|r| playtime::get_minutes(r, g.app_id)),
+                    ..Default::default()
+                };
+                if let Some(c) = parsed.as_ref() {
+                    meta.depot_count = c.depot_count();
+                    meta.dlc_count = c.dlc_count();
+                    meta.active_pins = c.active_pins.len();
+                    meta.commented_pins = c.commented_pins.len();
+                    meta.disabled_count = c.disabled_entries.len();
+                    let mut lua_size: i64 = 0;
+                    let mut entry_ids: std::collections::HashSet<i64> =
+                        std::collections::HashSet::new();
+                    for e in c.entries.iter().chain(c.disabled_entries.iter()) {
+                        entry_ids.insert(e.id);
+                        lua_size += e.size_on_disk.unwrap_or(0);
+                    }
+                    meta.size_bytes = lua_size;
+                    let depot_cache =
+                        paths::metadata_cache_dir().join(format!("depots_{}.json", g.app_id));
+                    if let Some(info) = std::fs::read_to_string(&depot_cache)
+                        .ok()
+                        .and_then(|text| serde_json::from_str::<AppDepotInfo>(&text).ok())
+                    {
+                        let mut sum = 0i64;
+                        for d in &info.depots {
+                            let matches_dlc = d
+                                .dlc_app_id
+                                .map(|x| entry_ids.contains(&x))
+                                .unwrap_or(false);
+                            if entry_ids.contains(&d.id) || matches_dlc {
+                                sum += d.size;
+                            }
+                        }
+                        if sum > 0 {
+                            meta.size_bytes = sum;
+                        }
+                    }
+                }
+                metas.insert(g.app_id, meta);
+            }
+            // Keep offline depot metadata available for every installed title.
+            for g in &games {
+                let cache_path = paths::metadata_cache_dir().join(format!("depots_{}.json", g.app_id));
+                if !cache_path.exists() {
+                    let depot_info = core.depot_info.clone();
+                    let app_id = g.app_id;
+                    tokio::spawn(async move {
+                        let _ = depot_info.get(app_id).await;
+                    });
+                }
+            }
             let builds_games = games.clone();
             let tools_games = games.clone();
             Box::new(move |app: &mut Controller| {
                 app.manage.games = games;
+                app.manage.metas = metas;
                 app.manage.loading = false;
                 app.manage.backfill_started = false;
                 let urls: Vec<String> = app
                     .manage
                     .games
                     .iter()
-                    .map(|tile| app.game_header_url(tile.app_id))
+                    .flat_map(|tile| {
+                        [
+                            app.game_header_url(tile.app_id),
+                            game_cover_url(tile.app_id),
+                        ]
+                    })
                     .collect();
                 for url in urls {
                     let _ = app.request_image(Some(&url));
                 }
                 app.ensure_manage_backfill();
-                if app.page == Page::Builds {
-                    app.builds.games = builds_games;
-                    if app.builds.selected.is_none() {
-                        if let Some(first) = app.builds.games.first().map(|g| g.app_id) {
-                            app.select_builds_app(first);
-                        }
-                    }
-                }
-                if app.page == Page::Tools {
-                    app.tools.games = tools_games;
-                    if app.tools.selected.is_none() {
-                        if let Some(first) = app.tools.games.first().map(|g| g.app_id) {
-                            app.select_tool_game(first);
-                        }
+                app.builds.games = builds_games;
+                app.tools.games = tools_games;
+                if app.page == Page::Game {
+                    let id = app
+                        .manage
+                        .selected
+                        .or_else(|| app.manage.games.first().map(|g| g.app_id));
+                    if let Some(id) = id {
+                        app.manage.selected = Some(id);
+                        app.ensure_game_loaded(id);
                     }
                 }
             })
@@ -300,6 +369,7 @@ impl Controller {
         self.tools.achievement_edits.clear();
         self.tools.stat_inputs.clear();
         self.tools.achievement_search.clear();
+        self.tools.stat_search.clear();
         self.tools.launch_state = None;
         self.tools.launch_edit.clear();
         let Some(root) = self.core.valid_steam_root() else {
@@ -531,6 +601,17 @@ impl Controller {
             Box::new(move |app: &mut Controller| {
                 if app.builds.selected == Some(app_id) {
                     app.builds.depot_loading = false;
+                    if app.builds.selected_depots.is_empty() {
+                        if let (Some(contents), Some(info)) = (&app.builds.contents, &info) {
+                            let ids: std::collections::HashSet<i64> =
+                                contents.entries.iter().map(|e| e.id).collect();
+                            for depot in &info.depots {
+                                if ids.contains(&depot.id) {
+                                    app.builds.selected_depots.insert(depot.id);
+                                }
+                            }
+                        }
+                    }
                     app.builds.depot_info = info;
                 }
             })
@@ -612,11 +693,13 @@ impl Controller {
         self.add.search_text = app_id.to_string();
         self.add.results_open = false;
         self.add.details = None;
+        self.add.depot_info = None;
         self.add.sources.clear();
         self.add.sources_loaded = false;
         self.add.dlc_info = None;
         self.add.error = None;
         self.add.install_status = None;
+        self.add.download_after_sources = false;
         self.add.auto_fetch_after_details = auto_fetch;
         self.load_details_debounced(app_id.to_string(), 10);
     }
@@ -636,22 +719,33 @@ impl Controller {
                 tokio::time::sleep(Duration::from_millis(delay_ms)).await;
             }
             let details = core.api.get_details(&raw).await;
+            let depot_info = match details.as_ref().map(|d| d.appid) {
+                Some(id) => core.depot_info.get(id).await,
+                None => None,
+            };
             Box::new(move |app: &mut Controller| {
                 if app.add.details_gen != gen {
                     return;
                 }
+                app.add.depot_info = depot_info;
                 if let Some(d) = details.as_ref() {
                     let url = d
                         .header_image
                         .clone()
                         .unwrap_or_else(|| steam_header_url(&d.appid));
                     let _ = app.request_image(Some(&url));
+                    let _ = app.request_image(Some(&game_cover_url(d.appid)));
                 }
+                let is_dlc = details.as_ref().map(|d| d.is_dlc()).unwrap_or(false);
                 app.add.details = details;
-                let auto_fetch = app.add.auto_fetch_after_details;
-                if app.add.details.is_some() && auto_fetch {
-                    app.add.auto_fetch_after_details = false;
-                    app.fetch_sources();
+                if app.add.details.is_some() {
+                    let auto_fetch = app.add.auto_fetch_after_details;
+                    if auto_fetch {
+                        app.add.auto_fetch_after_details = false;
+                        app.fetch_sources();
+                    } else if !is_dlc {
+                        app.fetch_sources_preview();
+                    }
                 }
             })
         });
@@ -661,11 +755,13 @@ impl Controller {
         self.add.results.clear();
         self.add.results_open = false;
         self.add.details = None;
+        self.add.depot_info = None;
         self.add.sources.clear();
         self.add.sources_loaded = false;
         self.add.dlc_info = None;
         self.add.error = None;
         self.add.install_status = None;
+        self.add.download_after_sources = false;
         if value.trim().is_empty() {
             return;
         }
@@ -695,27 +791,36 @@ impl Controller {
                 app.add.searching = false;
                 app.add.results_open = !filtered.is_empty();
                 app.add.results = filtered;
+                if let Some(first) = app.add.results.first().cloned() {
+                    app.load_details_debounced(first.app_id.to_string(), 0);
+                }
             })
         });
     }
 
     pub fn select_search_result(&mut self, result: &SteamSearchResult) {
-        self.add.suppress_change = true;
-        self.add.search_text = result.name.clone();
-        self.add.suppress_change = false;
-        self.add.results_open = false;
-        self.add.results.clear();
+        self.add.results_open = true;
         self.load_details_debounced(result.app_id.to_string(), 0);
     }
 
     pub fn select_featured(&mut self, item: &SteamFeaturedItem) {
         self.add.suppress_change = true;
-        self.add.search_text = item.name.clone();
+        self.add.search_text.clear();
         self.add.suppress_change = false;
+        self.add.results_open = false;
+        self.add.results.clear();
         self.load_details_debounced(item.id.to_string(), 0);
     }
 
     pub fn fetch_sources(&mut self) {
+        self.fetch_sources_impl(true);
+    }
+
+    pub fn fetch_sources_preview(&mut self) {
+        self.fetch_sources_impl(false);
+    }
+
+    fn fetch_sources_impl(&mut self, allow_auto_download: bool) {
         let Some(details) = self.add.details.clone() else {
             return;
         };
@@ -762,10 +867,10 @@ impl Controller {
         self.add.install_status = None;
         self.add.sources.clear();
         self.add.sources_loaded = false;
-        self.add.dlc_info = None;
         let core = self.core.clone();
         let appid = details.appid.to_string();
-        let fast_fetch = self.add.fast_fetch;
+        let fast_fetch =
+            allow_auto_download && (self.add.fast_fetch || self.add.download_after_sources);
         self.spawn(async move {
             let rows = match sources::check_sources(
                 &core.api,
@@ -817,7 +922,9 @@ impl Controller {
                 app.add.supporter = supporter;
                 app.add.hubcap_stats = hubcap_stats;
                 app.add.sources = source_rows;
-                if fast_fetch {
+                let auto_download = fast_fetch || app.add.download_after_sources;
+                app.add.download_after_sources = false;
+                if auto_download {
                     let chosen = app.add.sources.iter().find(|r| r.can_download()).cloned();
                     match chosen {
                         Some(row) => {
@@ -981,6 +1088,9 @@ impl Controller {
                         freebooter::remove_entry(app_id);
                         if self.manage.selected == Some(app_id) {
                             self.manage.selected = None;
+                            if self.page == Page::Game {
+                                self.set_page(Page::Library);
+                            }
                         }
                         self.toast("Removed", format!("Removed {name} ({app_id})."), false);
                     }

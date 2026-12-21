@@ -39,6 +39,7 @@ pub struct Controller {
     pub tx: Sender<UiTask>,
     pub rx: Receiver<UiTask>,
     pub page: Page,
+    pub game_tab: GameTab,
     pub toast: Option<Toast>,
     pub image_bytes: HashMap<String, Option<Arc<Vec<u8>>>>,
     pub pending_images: HashSet<String>,
@@ -91,7 +92,8 @@ impl Controller {
             rt,
             tx,
             rx,
-            page: Page::Home,
+            page: Page::Library,
+            game_tab: GameTab::Overview,
             toast: None,
             image_bytes: HashMap::new(),
             pending_images: HashSet::new(),
@@ -140,6 +142,9 @@ impl Controller {
             onboarding_apply_recommended: true,
         };
         controller.handle_startup_url();
+        if controller.page == Page::Library {
+            controller.set_page(Page::Library);
+        }
         controller.startup_tasks();
         controller.rearm_file_watcher();
         controller
@@ -241,14 +246,17 @@ impl Controller {
                     app.refresh_home();
                     app.sync_freebooter_entries();
                     match app.page {
-                        Page::Manage => app.refresh_manage(),
-                        Page::Builds => {
+                        Page::Library => app.refresh_manage(),
+                        Page::Game => {
                             app.refresh_manage();
                             if !app.builds.editor_dirty {
                                 app.reload_builds_app();
                             }
+                            if app.game_tab == GameTab::Fixes {
+                                app.refresh_applied_fixes();
+                            }
                         }
-                        Page::Mode => app.refresh_mode_status(),
+                        Page::Sources => app.refresh_mode_status(),
                         Page::Fixes => app.refresh_applied_fixes(),
                         _ => {}
                     }
@@ -434,8 +442,7 @@ impl Controller {
                         self.navigate_add_with_appid(id, true);
                     }
                     "manage" => {
-                        self.set_page(Page::Manage);
-                        self.manage.selected = Some(id);
+                        self.open_game(id, GameTab::Overview);
                     }
                     "fix" => {
                         self.set_page(Page::Fixes);
@@ -451,9 +458,16 @@ impl Controller {
         self.page = page;
         self.rearm_file_watcher();
         match page {
-            Page::Home => {
-                self.home.recent.clear();
-                self.refresh_home();
+            Page::Library => {
+                self.manage.loading = self.manage.games.is_empty();
+                self.manage.page_size = self.core.settings.manage_page_size();
+                self.refresh_manage();
+            }
+            Page::Game => {
+                self.refresh_manage();
+                if let Some(app_id) = self.manage.selected {
+                    self.ensure_game_loaded(app_id);
+                }
             }
             Page::Add => {
                 self.add.fast_fetch = self.core.settings.fast_fetch();
@@ -506,19 +520,26 @@ impl Controller {
                             for url in urls {
                                 let _ = app.request_image(Some(&url));
                             }
+                            if app.add.details.is_none()
+                                && app.add.search_text.trim().is_empty()
+                            {
+                                if let Some(first) = app.add.featured_top.first().cloned() {
+                                    app.select_featured(&first);
+                                }
+                            }
                         })
                     });
                 }
+                if self.add.details.is_none()
+                    && self.add.featured_loaded
+                    && self.add.search_text.trim().is_empty()
+                {
+                    if let Some(first) = self.add.featured_top.first().cloned() {
+                        self.select_featured(&first);
+                    }
+                }
             }
-            Page::Manage => {
-                self.manage.loading = true;
-                self.manage.page_size = self.core.settings.manage_page_size();
-                self.refresh_manage();
-            }
-            Page::Builds | Page::Tools => {
-                self.refresh_manage();
-            }
-            Page::Mode => {
+            Page::Sources => {
                 self.mode.loader = steam::detect_loader_hint(
                     self.steam_path.as_deref().map(PathBuf::from).as_deref(),
                 );
@@ -531,7 +552,7 @@ impl Controller {
                     self.refresh_fix_listings();
                 }
             }
-            Page::Downloads | Page::Settings | Page::Sources => {}
+            Page::Downloads | Page::Settings => {}
         }
     }
 

@@ -1,30 +1,38 @@
 #![allow(dead_code)]
-//! Heronite-inspired glass theme: deep slate, ice-blue accent, Cabin/Rubik type.
+//! Steam Library design tokens: flat dark surfaces, ice-blue accent, Red Hat type.
 
-use gpui_kit::{hsla, px, rgb, BoxShadow, Hsla, Rgba, SharedString};
+use gpui_kit::{hsla, px, rgb, BoxShadow, FontWeight, Hsla, Rgba, SharedString};
 
-pub const FONT_MONO: &str = "Noto Sans Mono";
-pub const R_CARD: f32 = 16.;
-pub const R_SHEET: f32 = 26.;
-pub const R_MENU: f32 = 14.;
-pub const R_ITEM: f32 = 10.;
-pub const R_INPUT: f32 = 12.;
-pub const INPUT_H: f32 = 40.;
+pub const FONT_BODY: &str = "Red Hat Text";
+pub const FONT_MONO: &str = "Red Hat Mono";
+
+pub const R_SM: f32 = 6.;
+pub const R_MD: f32 = 8.;
+pub const R_LG: f32 = 12.;
+
+pub const R_CARD: f32 = 6.;
+pub const R_SHEET: f32 = 12.;
+pub const R_MENU: f32 = 8.;
+pub const R_ITEM: f32 = 6.;
+pub const R_INPUT: f32 = 6.;
+pub const INPUT_H: f32 = 32.;
+pub const INPUT_H_LG: f32 = 36.;
 pub const BUTTON_H: f32 = 36.;
-pub const BUTTON_H_SM: f32 = 30.;
-pub const TOGGLE_W: f32 = 40.;
-pub const TOGGLE_H: f32 = 24.;
-pub const TOGGLE_KNOB: f32 = 18.;
+pub const BUTTON_H_SM: f32 = 32.;
+pub const TOGGLE_W: f32 = 38.;
+pub const TOGGLE_H: f32 = 22.;
+pub const TOGGLE_KNOB: f32 = 16.;
 
-use gpui_kit::FontWeight;
-pub const W_500: FontWeight = FontWeight::NORMAL;
+pub const W_400: FontWeight = FontWeight::NORMAL;
+pub const W_500: FontWeight = FontWeight::MEDIUM;
+pub const W_600: FontWeight = FontWeight::SEMIBOLD;
 pub const W_BOLD: FontWeight = FontWeight::SEMIBOLD;
 
 pub fn font_body() -> SharedString {
-    "Cabin".into()
+    FONT_BODY.into()
 }
 pub fn font_heading() -> SharedString {
-    "Rubik".into()
+    FONT_BODY.into()
 }
 pub fn font_mono() -> SharedString {
     FONT_MONO.into()
@@ -47,182 +55,229 @@ pub fn rgb_a(r: u8, g: u8, b: u8, a: f32) -> Rgba {
 pub fn rgba_hsla(r: u8, g: u8, b: u8, a: f32) -> Hsla {
     rgb_a(r, g, b, a).into()
 }
+
+pub fn accent() -> Rgba {
+    rgb(0x8fc7db)
+}
+pub fn accent_hover() -> Rgba {
+    rgb(0xa6d5e6)
+}
+pub fn accent_alpha(a: f32) -> Rgba {
+    Rgba { a, ..accent() }
+}
+pub fn on_accent() -> Rgba {
+    rgb(0x12242b)
+}
+pub fn accent_tint() -> Hsla {
+    accent_alpha(0.16).into()
+}
+pub fn accent_tint_border() -> Hsla {
+    accent_alpha(0.45).into()
+}
+
+pub fn page_bg() -> Rgba {
+    rgb(0x222221)
+}
+pub fn sidebar_fill() -> Rgba {
+    rgb(0x1b1b1a)
+}
+pub fn search_fill() -> Rgba {
+    rgb(0x272726)
+}
+pub fn input_fill() -> Rgba {
+    rgb(0x1b1b1a)
+}
+pub fn panel_fill() -> Rgba {
+    rgb(0x2a2a28)
+}
+pub fn bar_fill() -> Rgba {
+    rgb(0x30302e)
+}
+pub fn raised_fill() -> Rgba {
+    rgb(0x343432)
+}
+pub fn row_hover() -> Hsla {
+    rgba_hsla(48, 48, 46, 1.)
+}
+pub fn nav_hover() -> Rgba {
+    rgb(0x272726)
+}
+pub fn nav_active() -> Rgba {
+    rgb(0x30302e)
+}
+pub fn border_color() -> Rgba {
+    rgb(0x454542)
+}
+pub fn border_hsla() -> Hsla {
+    rgba_hsla(69, 69, 66, 1.)
+}
+pub fn line_color() -> Rgba {
+    rgb(0x333331)
+}
+pub fn line_hsla() -> Hsla {
+    rgba_hsla(51, 51, 49, 1.)
+}
+pub fn veil() -> Hsla {
+    rgba_hsla(14, 14, 13, 0.66)
+}
+pub fn shadow_a(a: f32) -> Hsla {
+    black_a(a)
+}
+pub fn modal_shadow() -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: rgba_hsla(0, 0, 0, 0.45),
+        offset: gpui_kit::point(px(0.), px(16.)),
+        blur_radius: px(48.),
+        spread_radius: px(0.),
+        inset: false,
+    }]
+}
+
+pub fn text_primary() -> Rgba {
+    rgb(0xecebe8)
+}
+pub fn text_bright() -> Hsla {
+    rgb(0xecebe8).into()
+}
+pub fn text_secondary() -> Rgba {
+    rgb(0xb3b1ab)
+}
+pub fn text_muted() -> Rgba {
+    rgb(0x9a9893)
+}
+pub fn text_dim() -> Rgba {
+    rgb(0x9a9893)
+}
+pub fn nav_text() -> Rgba {
+    rgb(0xb3b1ab)
+}
+pub fn button_text() -> Rgba {
+    rgb(0xecebe8)
+}
+pub fn muted() -> Rgba {
+    text_secondary()
+}
+pub fn primary() -> Rgba {
+    text_primary()
+}
+pub fn dim() -> Rgba {
+    text_muted()
+}
+pub fn body_text() -> Rgba {
+    rgb(0xcfcdc7)
+}
+pub fn danger_text() -> Rgba {
+    rgb(0xe8958a)
+}
+pub fn danger() -> Rgba {
+    danger_text()
+}
+pub fn danger_fill() -> Hsla {
+    rgba_hsla(232, 149, 138, 0.12)
+}
+pub fn danger_fill_hover() -> Hsla {
+    rgba_hsla(232, 149, 138, 0.20)
+}
+pub fn warning() -> Rgba {
+    rgb(0xe3b86a)
+}
+pub fn warning_fill() -> Hsla {
+    rgba_hsla(227, 184, 106, 0.12)
+}
+pub fn success() -> Rgba {
+    rgb(0x9bd8a6)
+}
+pub fn success_fill() -> Hsla {
+    rgba_hsla(155, 216, 166, 0.12)
+}
+
+pub fn toggle_off() -> Rgba {
+    rgb(0x4a4a46)
+}
+pub fn toggle_knob_on() -> Rgba {
+    rgb(0x12242b)
+}
+pub fn toggle_knob_off() -> Rgba {
+    rgb(0xcfcdc7)
+}
+pub fn selected_ring() -> Rgba {
+    accent()
+}
+pub fn toast_fill() -> Rgba {
+    panel_fill()
+}
+pub fn input_border() -> Hsla {
+    border_hsla()
+}
+pub fn input_border_focus() -> Hsla {
+    accent().into()
+}
+pub fn row_separator() -> Hsla {
+    line_hsla()
+}
+pub fn surface_border() -> Hsla {
+    border_hsla()
+}
+pub fn surface_fill() -> Rgba {
+    panel_fill()
+}
+pub fn surface_solid() -> Rgba {
+    panel_fill()
+}
+pub fn card_fill() -> Hsla {
+    rgba_hsla(48, 48, 46, 0.65)
+}
+pub fn card_border() -> Hsla {
+    line_hsla()
+}
+pub fn button_fill() -> Hsla {
+    rgba_hsla(48, 48, 46, 1.)
+}
+pub fn button_fill_hover() -> Hsla {
+    rgba_hsla(52, 52, 50, 1.)
+}
+pub fn button_border() -> Hsla {
+    border_hsla()
+}
+pub fn seg_track() -> Hsla {
+    rgba_hsla(34, 34, 33, 1.)
+}
+pub fn seg_active() -> Hsla {
+    rgba_hsla(48, 48, 46, 1.)
+}
+pub fn seg_text() -> Rgba {
+    text_secondary()
+}
+pub fn menu_item_hover() -> Hsla {
+    rgba_hsla(48, 48, 46, 1.)
+}
 pub fn ink_a(a: f32) -> Hsla {
     white_a(a)
 }
 pub fn recess_a(a: f32) -> Hsla {
     black_a(a)
 }
-pub fn shadow_a(a: f32) -> Hsla {
+pub fn shadow_a_old(a: f32) -> Hsla {
     black_a(a)
 }
-pub fn accent_alpha(a: f32) -> Rgba {
-    Rgba { a, ..accent() }
-}
-
-pub fn accent() -> Rgba {
-    rgb(0xa5dceb)
-}
-pub fn accent_overlay() -> Rgba {
-    rgb(0xcbeef8)
-}
-pub fn on_accent() -> Rgba {
-    rgb(0x0c1a20)
-}
-pub fn accent_tint() -> Hsla {
-    accent_alpha(0.16).into()
-}
-pub fn accent_tint_border() -> Hsla {
-    accent_alpha(0.40).into()
-}
-pub fn accent_wash() -> Hsla {
-    accent_alpha(0.06).into()
-}
-pub fn accent_wash_border() -> Hsla {
-    accent_alpha(0.20).into()
-}
-
-pub fn page_bg() -> Rgba {
-    rgb(0x07090c)
-}
-pub fn sidebar_fill() -> Hsla {
-    rgba_hsla(13, 17, 23, 0.92)
-}
-pub fn surface_fill() -> Hsla {
-    rgba_hsla(19, 24, 33, 0.86)
-}
-pub fn surface_solid() -> Hsla {
-    rgba_hsla(20, 25, 34, 0.97)
-}
-pub fn surface_border() -> Hsla {
-    white_a(0.09)
-}
-pub fn glass_highlight() -> Hsla {
-    white_a(0.08)
-}
-pub fn glass_veil() -> Hsla {
-    black_a(0.60)
-}
-pub fn card_fill() -> Hsla {
-    ink_a(0.045)
-}
-pub fn card_border() -> Hsla {
-    ink_a(0.075)
-}
-pub fn row_separator() -> Hsla {
-    ink_a(0.06)
-}
-pub fn button_fill() -> Hsla {
-    ink_a(0.09)
-}
-pub fn button_fill_hover() -> Hsla {
-    ink_a(0.14)
-}
-pub fn button_border() -> Hsla {
-    ink_a(0.10)
-}
-pub fn button_text() -> Rgba {
-    rgb(0xeef2f7)
-}
-pub fn danger_fill() -> Hsla {
-    rgba_hsla(191, 97, 106, 0.20)
-}
-pub fn danger_fill_hover() -> Hsla {
-    rgba_hsla(191, 97, 106, 0.30)
-}
-pub fn danger_text() -> Rgba {
-    rgb(0xf2a5ad)
-}
-pub fn success() -> Rgba {
-    rgb(0x94f1ab)
-}
-pub fn warning() -> Rgba {
-    rgb(0xebcb8b)
-}
-pub fn dim() -> Rgba {
-    rgb(0x8c97a8)
-}
-pub fn muted() -> Rgba {
-    rgb(0x9aa6b6)
-}
-pub fn primary() -> Rgba {
-    rgb(0xe8edf4)
-}
-pub fn bright() -> Hsla {
-    white_a(1.)
-}
-pub fn text_primary() -> Rgba {
-    primary()
-}
-pub fn text_muted() -> Rgba {
-    muted()
-}
-pub fn text_dim() -> Rgba {
-    dim()
-}
-pub fn text_bright() -> Hsla {
-    bright()
-}
-pub fn danger() -> Rgba {
-    danger_text()
-}
-
-pub fn input_fill() -> Hsla {
-    black_a(0.25)
-}
-pub fn input_border() -> Hsla {
-    white_a(0.08)
-}
-pub fn input_border_focus() -> Hsla {
-    accent_alpha(0.6).into()
-}
-pub fn toggle_off() -> Hsla {
-    ink_a(0.16)
-}
-pub fn seg_track() -> Hsla {
-    recess_a(0.28)
-}
-pub fn seg_active() -> Hsla {
-    white_a(0.14)
-}
-pub fn seg_text() -> Rgba {
-    rgb(0xb5bfcc)
-}
-pub fn menu_item_hover() -> Hsla {
-    ink_a(0.07)
-}
-pub fn nav_text() -> Rgba {
-    rgb(0xc3cbd8)
-}
-pub fn toast_fill() -> Hsla {
-    rgba_hsla(18, 22, 28, 0.95)
-}
-pub fn selected_ring() -> Rgba {
-    rgb(0xa5dceb)
-}
-pub fn stage_ink_a(a: f32) -> Hsla {
-    rgba_hsla(7, 9, 12, a)
-}
-
 pub fn glass_shadow() -> Vec<BoxShadow> {
-    vec![BoxShadow {
-        color: shadow_a(0.45),
-        offset: gpui_kit::point(px(0.), px(24.)),
-        blur_radius: px(60.),
-        spread_radius: px(0.),
-        inset: false,
-    }]
+    modal_shadow()
 }
 pub fn glass_shadow_sm() -> Vec<BoxShadow> {
-    vec![BoxShadow {
-        color: shadow_a(0.4),
-        offset: gpui_kit::point(px(0.), px(12.)),
-        blur_radius: px(30.),
-        spread_radius: px(0.),
-        inset: false,
-    }]
+    modal_shadow()
 }
-
+pub fn accent_overlay() -> Rgba {
+    accent_hover()
+}
+pub fn accent_wash() -> Hsla {
+    rgba_hsla(143, 199, 219, 0.08)
+}
+pub fn accent_wash_border() -> Hsla {
+    rgba_hsla(143, 199, 219, 0.22)
+}
+pub fn stage_ink_a(a: f32) -> Hsla {
+    rgba_hsla(34, 34, 33, a)
+}
 pub fn readable(c: impl Into<Hsla>) -> Hsla {
     c.into()
 }
@@ -233,20 +288,23 @@ pub fn apply_component_theme(cx: &mut gpui_kit::App) {
     Theme::change(ThemeMode::Dark, None, cx);
     let t = Theme::global_mut(cx);
     t.font_family = font_body();
+    t.mono_font_family = font_mono();
+    t.font_size = px(13.);
+    t.radius = px(6.);
     let foreground = text_primary().into();
     let highlight: Hsla = accent().into();
     let c = &mut t.colors;
     c.background = page_bg().into();
     c.foreground = foreground;
-    c.input = ink_a(0.18);
+    c.input = input_fill().into();
     c.ring = highlight;
-    c.caret = ink_a(0.9);
-    c.selection = hsla(200. / 360., 0.75, 0.6, 0.35);
+    c.caret = text_primary().into();
+    c.selection = hsla(194. / 360., 0.52, 0.71, 0.35);
     c.primary = highlight;
     c.slider_bar = highlight;
     c.slider_thumb = highlight;
-    c.popover = surface_solid().into();
+    c.popover = panel_fill().into();
     c.popover_foreground = foreground;
-    c.border = ink_a(0.12);
-    c.muted_foreground = ink_a(0.38);
+    c.border = border_hsla();
+    c.muted_foreground = text_muted().into();
 }

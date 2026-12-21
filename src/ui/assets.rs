@@ -21,59 +21,7 @@ impl AssetSource for Assets {
     fn list(&self, path: &str) -> Result<Vec<SharedString>> {
         let mut out = Vec::new();
         if path.starts_with("icons") {
-            for name in [
-                "home",
-                "add",
-                "collections",
-                "build",
-                "tune",
-                "warning",
-                "settings",
-                "download",
-                "downloading",
-                "history",
-                "account-circle",
-                "cloud-download",
-                "cloud-sync",
-                "delete-outline",
-                "delete-forever",
-                "folder",
-                "folder-open",
-                "refresh",
-                "play-arrow",
-                "pause",
-                "stop",
-                "check",
-                "close",
-                "chevron-left",
-                "chevron-right",
-                "expand-more",
-                "expand-less",
-                "fa-search",
-                "menu",
-                "more-horiz",
-                "open-in-new",
-                "save",
-                "undo",
-                "edit",
-                "info-outlined",
-                "cancel",
-                "label",
-                "extension",
-                "terminal",
-                "bar-chart",
-                "description",
-                "content-copy",
-                "lock",
-                "visibility",
-                "visibility-off",
-                "update",
-                "star",
-                "shopping-bag",
-                "travel-explore",
-                "sports-esports",
-                "logout",
-            ] {
+            for name in icons::ICON_NAMES {
                 out.push(SharedString::from(format!("icons/{name}.svg")));
             }
         }
@@ -83,12 +31,11 @@ impl AssetSource for Assets {
 
 pub fn load_fonts(cx: &mut App) {
     let fonts: Vec<Cow<'static, [u8]>> = vec![
-        Cow::Borrowed(include_bytes!("../../assets/fonts/Cabin-400.ttf") as &[u8]),
-        Cow::Borrowed(include_bytes!("../../assets/fonts/Cabin-600.ttf") as &[u8]),
-        Cow::Borrowed(include_bytes!("../../assets/fonts/Rubik-400.ttf") as &[u8]),
-        Cow::Borrowed(include_bytes!("../../assets/fonts/Rubik-600.ttf") as &[u8]),
-        Cow::Borrowed(include_bytes!("../../assets/fonts/NotoSansMono-400.ttf") as &[u8]),
-        Cow::Borrowed(include_bytes!("../../assets/fonts/NotoSansMono-600.ttf") as &[u8]),
+        Cow::Borrowed(include_bytes!("../../assets/fonts/RedHatText-400.ttf") as &[u8]),
+        Cow::Borrowed(include_bytes!("../../assets/fonts/RedHatText-500.ttf") as &[u8]),
+        Cow::Borrowed(include_bytes!("../../assets/fonts/RedHatText-600.ttf") as &[u8]),
+        Cow::Borrowed(include_bytes!("../../assets/fonts/RedHatMono-400.ttf") as &[u8]),
+        Cow::Borrowed(include_bytes!("../../assets/fonts/RedHatMono-500.ttf") as &[u8]),
     ];
     if let Err(err) = cx.text_system().add_fonts(fonts) {
         eprintln!("loading fonts: {err:#}");

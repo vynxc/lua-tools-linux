@@ -65,7 +65,7 @@ impl SettingsService {
     }
 
     fn save_locked(&self, s: &AppSettings) {
-        const KEYS: [&str; 14] = [
+        const KEYS: [&str; 15] = [
             "SteamPathOverride",
             "SelectedMode",
             "AutoUpdateApps",
@@ -78,6 +78,7 @@ impl SettingsService {
             "StartWithWindows",
             "MinimizeToTray",
             "FastFetch",
+            "WindowTint",
             "DnsMode",
             "ExtraSources",
         ];
@@ -187,6 +188,13 @@ impl SettingsService {
     }
     pub fn set_fast_fetch(&self, value: bool) {
         self.mutate(|s| s.fast_fetch = Some(value));
+    }
+
+    pub fn window_tint(&self) -> bool {
+        self.snapshot().window_tint.unwrap_or(false)
+    }
+    pub fn set_window_tint(&self, value: bool) {
+        self.mutate(|s| s.window_tint = Some(value));
     }
 
     pub fn dns_mode(&self) -> String {

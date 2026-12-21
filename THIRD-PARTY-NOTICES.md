@@ -1,28 +1,19 @@
 # Third-party notices
 
-## UI design and primitives
-
-The visual language and several UI primitive patterns in `src/ui/` were adapted
-with best effort from **Heronite** (<https://github.com/RafaelGoulartB/Heronite>),
-licensed under GPL-3.0-only. This project is AGPL-3.0-or-later; the adapted UI
-code remains compatible with the combined license. No Heronite application
-logic or assets beyond the fonts/icons listed below were copied.
-
 ## Fonts
 
-Bundled under `assets/fonts/`:
+Bundled under `assets/fonts/` (Latin subsets, converted to static TTF weights):
 
-- **Cabin** (400, 600) — SIL Open Font License 1.1
-- **Rubik** (400, 600) — SIL Open Font License 1.1
-- **Noto Sans Mono** (400, 600) — SIL Open Font License 1.1
+- **Red Hat Text** (400, 500, 600) — SIL Open Font License 1.1
+- **Red Hat Mono** (400, 500) — SIL Open Font License 1.1
 
+Copyright 2024 The Red Hat Project Authors (<https://github.com/RedHatOfficial/RedHatFont>).
 License text: `licenses/OFL-1.1.txt`.
 
 ## Icons
 
-The SVG subset under `assets/icons/` comes from Google Material Icons via
-`@mui/icons-material` (Apache License 2.0 / MIT). License texts:
-`licenses/Apache-2.0.txt`, `licenses/MIT-mui-icons-material.txt`.
+The stroke SVG icon subset under `assets/icons/ui-*.svg` was drawn for the
+Steam Library design screens supplied for this project.
 
 ## Runtime components
 

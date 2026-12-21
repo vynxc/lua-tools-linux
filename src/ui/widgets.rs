@@ -1,10 +1,12 @@
 #![allow(dead_code)]
-//! Shared glass UI primitives, adapted for LuaTools from Heronite's design language.
+//! Shared Steam Library UI primitives: flat dark surfaces, 6px controls, Red Hat type.
 
 use std::rc::Rc;
-use std::time::Duration;
 
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::Disableable;
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
+use gpui_kit::component::menu::{DropdownMenu, PopupMenu, PopupMenuItem};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -19,95 +21,58 @@ pub fn icon(ic: Icon, size: Pixels, color: impl Into<Hsla>) -> Svg {
         .text_color(color.into())
 }
 
-/// Glass surface with border, shadow and top highlight.
-pub fn glass_panel(radius: f32) -> Div {
-    div()
-        .relative()
-        .rounded(px(radius))
-        .bg(theme::surface_fill())
-        .border_1()
-        .border_color(theme::surface_border())
-        .shadow(theme::glass_shadow())
-        .child(
-            div()
-                .absolute()
-                .top_0()
-                .left(px(radius))
-                .right(px(radius))
-                .h(px(1.))
-                .bg(theme::glass_highlight()),
-        )
-}
+// ---------------------------------------------------------------------------
+// Text
+// ---------------------------------------------------------------------------
 
-pub fn glass_menu(radius: f32) -> Div {
+pub fn heading(text: impl Into<SharedString>) -> Div {
     div()
-        .relative()
-        .rounded(px(radius))
-        .bg(theme::surface_solid())
-        .border_1()
-        .border_color(theme::surface_border())
-        .shadow(theme::glass_shadow_sm())
-}
-
-/// Recessed card used inside pages.
-pub fn card() -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .w_full()
-        .rounded(px(theme::R_CARD))
-        .bg(theme::card_fill())
-        .border_1()
-        .border_color(theme::card_border())
-}
-
-pub fn card_box() -> Div {
-    card().px(px(18.)).py(px(14.))
-}
-
-pub fn caption(text: impl Into<SharedString>) -> Div {
-    div()
-        .mt(px(14.))
-        .mx(px(4.))
-        .mb(px(6.))
-        .text_size(px(12.))
-        .line_height(px(16.))
-        .text_color(theme::text_muted())
-        .child(text.into())
-}
-
-pub fn kicker(text: impl Into<SharedString>) -> Div {
-    let text: SharedString = text.into();
-    div()
-        .text_size(px(11.))
-        .text_color(theme::accent())
-        .child(SharedString::from(text.to_uppercase()))
-}
-
-pub fn page_heading(text: impl Into<SharedString>) -> Div {
-    div()
-        .font_family(theme::font_heading())
-        .text_size(px(28.))
-        .line_height(px(34.))
-        .font_weight(theme::W_BOLD)
+        .text_size(px(24.))
+        .line_height(px(30.))
+        .font_weight(theme::W_600)
         .text_color(theme::text_primary())
         .child(text.into())
 }
 
-pub fn dialog_title(text: impl Into<SharedString>) -> Div {
+pub fn page_title(text: impl Into<SharedString>) -> Div {
     div()
-        .font_family(theme::font_heading())
-        .text_size(px(22.))
-        .line_height(px(27.))
-        .font_weight(theme::W_BOLD)
+        .text_size(px(15.))
+        .line_height(px(20.))
+        .font_weight(theme::W_600)
         .text_color(theme::text_primary())
         .child(text.into())
 }
 
-pub fn help_text(text: impl Into<SharedString>) -> Div {
+pub fn section_title(text: impl Into<SharedString>) -> Div {
     div()
         .text_size(px(13.))
-        .line_height(px(18.))
+        .line_height(px(20.))
+        .font_weight(theme::W_600)
+        .text_color(theme::text_primary())
+        .child(text.into())
+}
+
+pub fn item_title(text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(px(14.))
+        .line_height(px(20.))
+        .font_weight(theme::W_500)
+        .text_color(theme::text_primary())
+        .child(text.into())
+}
+
+pub fn body_text(text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(px(14.))
+        .line_height(px(22.))
+        .text_color(theme::body_text())
+        .child(text.into())
+}
+
+pub fn muted_text(text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(px(13.))
+        .line_height(px(20.))
         .text_color(theme::text_muted())
         .child(text.into())
 }
@@ -116,179 +81,133 @@ pub fn meta_text(text: impl Into<SharedString>) -> Div {
     div()
         .text_size(px(12.))
         .line_height(px(16.))
-        .text_color(theme::text_dim())
+        .text_color(theme::text_muted())
+        .child(text.into())
+}
+
+pub fn dialog_title(text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(px(20.))
+        .line_height(px(26.))
+        .font_weight(theme::W_600)
+        .text_color(theme::text_primary())
         .child(text.into())
 }
 
 pub fn field_label(text: impl Into<SharedString>) -> Div {
     div()
-        .mb(px(6.))
         .text_size(px(12.))
         .line_height(px(16.))
-        .text_color(theme::text_muted())
+        .font_weight(theme::W_500)
+        .text_color(theme::text_secondary())
         .child(text.into())
 }
 
-pub fn labeled(label: impl Into<SharedString>, control: impl IntoElement) -> Div {
-    div()
-        .flex()
-        .flex_col()
-        .min_w_0()
-        .child(field_label(label))
-        .child(control)
-}
-
-pub fn pill(text: impl Into<SharedString>, fg: impl Into<Hsla>, bg: impl Into<Hsla>) -> Div {
-    let fg: Hsla = fg.into();
-    let bg: Hsla = bg.into();
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .px(px(8.))
-        .py(px(3.))
-        .rounded_full()
-        .bg(bg)
-        .text_color(fg)
-        .text_size(px(11.))
-        .font_weight(theme::W_BOLD)
-        .child(text.into())
-}
-
-pub fn status_pill(text: impl Into<SharedString>, color: Rgba) -> Div {
-    pill(text, color, Rgba { a: 0.14, ..color })
-}
-
-pub fn banner(text: impl Into<SharedString>, fg: Rgba, bg: Hsla, border: Hsla) -> Div {
-    let text: SharedString = text.into();
-    div()
-        .flex()
-        .items_start()
-        .gap(px(8.))
-        .w_full()
-        .min_w_0()
-        .px(px(12.))
-        .py(px(9.))
-        .rounded(px(10.))
-        .bg(bg)
-        .border_1()
-        .border_color(border)
-        .text_size(px(12.5))
-        .line_height(px(17.))
-        .text_color(fg)
-        .child(div().flex_1().min_w_0().child(text))
-}
-
-pub fn error_banner(text: impl Into<SharedString>) -> Div {
-    banner(
-        text,
-        theme::danger_text(),
-        theme::danger_fill(),
-        theme::danger_fill_hover(),
-    )
-}
-
-pub fn success_banner(text: impl Into<SharedString>) -> Div {
-    banner(
-        text,
-        theme::success(),
-        theme::accent_alpha(0.10).into(),
-        theme::accent_alpha(0.22).into(),
-    )
-}
-
-pub fn info_banner(text: impl Into<SharedString>) -> Div {
-    banner(
-        text,
-        theme::text_primary(),
-        theme::accent_wash(),
-        theme::accent_wash_border(),
-    )
-}
+// ---------------------------------------------------------------------------
+// Buttons and small controls
+// ---------------------------------------------------------------------------
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ButtonKind {
     Primary,
-    Glass,
+    Outline,
     Ghost,
     Danger,
 }
 
-pub fn button_base(
+#[derive(Clone, Copy)]
+pub struct ButtonSize {
+    pub height: f32,
+    pub padding_x: f32,
+    pub text_size: f32,
+}
+
+pub const BTN_MD: ButtonSize = ButtonSize {
+    height: 36.,
+    padding_x: 16.,
+    text_size: 13.,
+};
+pub const BTN_SM: ButtonSize = ButtonSize {
+    height: 32.,
+    padding_x: 14.,
+    text_size: 13.,
+};
+pub const BTN_LG: ButtonSize = ButtonSize {
+    height: 40.,
+    padding_x: 24.,
+    text_size: 14.,
+};
+
+pub fn button_styled(
     id: impl Into<ElementId>,
     kind: ButtonKind,
     ic: Option<Icon>,
     label: SharedString,
-    small: bool,
+    size: ButtonSize,
     enabled: bool,
 ) -> Stateful<Div> {
+    let px_h = match kind {
+        ButtonKind::Primary => size.padding_x,
+        ButtonKind::Outline => size.padding_x - 2.,
+        ButtonKind::Ghost => size.padding_x - 4.,
+        ButtonKind::Danger => size.padding_x - 2.,
+    };
     let b = div()
         .id(id)
         .flex()
+        .flex_none()
         .items_center()
         .justify_center()
-        .gap(px(6.))
-        .h(px(if small {
-            theme::BUTTON_H_SM
-        } else {
-            theme::BUTTON_H
-        }))
-        .px(px(if small { 12. } else { 16. }))
-        .rounded_full()
+        .gap(px(8.))
+        .h(px(size.height))
+        .px(px(px_h))
+        .rounded(px(theme::R_SM))
         .whitespace_nowrap()
-        .text_size(px(13.))
+        .text_size(px(size.text_size))
+        .line_height(px(20.))
         .when_some(ic, |b, ic| {
             let color: Hsla = match kind {
                 ButtonKind::Primary => theme::on_accent().into(),
-                ButtonKind::Glass => theme::button_text().into(),
-                ButtonKind::Ghost => theme::text_muted().into(),
+                ButtonKind::Outline => theme::text_primary().into(),
+                ButtonKind::Ghost => theme::text_secondary().into(),
                 ButtonKind::Danger => theme::danger_text().into(),
             };
-            b.child(icon(ic, px(if small { 15. } else { 16. }), color))
+            b.child(icon(ic, px(16.), color))
         })
         .child(label);
     let b = match kind {
-        ButtonKind::Glass => b
-            .bg(theme::button_fill())
-            .border_1()
-            .border_color(theme::button_border())
-            .text_color(theme::button_text()),
         ButtonKind::Primary => b
             .bg(theme::accent())
             .text_color(theme::on_accent())
-            .font_weight(theme::W_BOLD),
-        ButtonKind::Ghost => b.text_color(theme::text_muted()),
-        ButtonKind::Danger => b.bg(theme::danger_fill()).text_color(theme::danger_text()),
+            .font_weight(theme::W_600)
+            .hover(|s| s.bg(theme::accent_hover())),
+        ButtonKind::Outline => b
+            .border_1()
+            .border_color(theme::border_hsla())
+            .text_color(theme::text_primary())
+            .font_weight(theme::W_500)
+            .hover(|s| s.bg(theme::nav_hover())),
+        ButtonKind::Ghost => b
+            .text_color(theme::text_secondary())
+            .font_weight(theme::W_500)
+            .hover(|s| s.bg(theme::nav_hover()).text_color(theme::text_primary())),
+        ButtonKind::Danger => b
+            .text_color(theme::danger_text())
+            .font_weight(theme::W_500)
+            .hover(|s| s.bg(theme::danger_fill())),
     };
     if !enabled {
         return b.opacity(0.45).cursor_not_allowed();
     }
-    let b = b.cursor_pointer();
-    match kind {
-        ButtonKind::Glass => b.hover(|s| s.bg(theme::button_fill_hover())),
-        ButtonKind::Primary => b.hover(|s| s.bg(theme::accent_overlay())),
-        ButtonKind::Ghost => {
-            b.hover(|s| s.bg(theme::ink_a(0.06)).text_color(theme::text_primary()))
-        }
-        ButtonKind::Danger => b.hover(|s| s.bg(theme::danger_fill_hover())),
-    }
+    b.cursor_pointer()
 }
 
-pub fn button(
-    id: impl Into<ElementId>,
-    kind: ButtonKind,
-    label: impl Into<SharedString>,
-) -> Stateful<Div> {
-    button_base(id, kind, None, label.into(), false, true)
+pub fn button(id: impl Into<ElementId>, kind: ButtonKind, label: impl Into<SharedString>) -> Stateful<Div> {
+    button_styled(id, kind, None, label.into(), BTN_MD, true)
 }
 
-pub fn button_sm(
-    id: impl Into<ElementId>,
-    kind: ButtonKind,
-    label: impl Into<SharedString>,
-) -> Stateful<Div> {
-    button_base(id, kind, None, label.into(), true, true)
+pub fn button_sm(id: impl Into<ElementId>, kind: ButtonKind, label: impl Into<SharedString>) -> Stateful<Div> {
+    button_styled(id, kind, None, label.into(), BTN_SM, true)
 }
 
 pub fn button_enabled(
@@ -297,7 +216,7 @@ pub fn button_enabled(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
-    button_base(id, kind, None, label.into(), false, enabled)
+    button_styled(id, kind, None, label.into(), BTN_MD, enabled)
 }
 
 pub fn button_sm_enabled(
@@ -306,7 +225,7 @@ pub fn button_sm_enabled(
     label: impl Into<SharedString>,
     enabled: bool,
 ) -> Stateful<Div> {
-    button_base(id, kind, None, label.into(), true, enabled)
+    button_styled(id, kind, None, label.into(), BTN_SM, enabled)
 }
 
 pub fn action_button(
@@ -316,7 +235,7 @@ pub fn action_button(
     enabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let b = button_base(id, kind, None, label.into(), false, enabled);
+    let b = button_styled(id, kind, None, label.into(), BTN_MD, enabled);
     if enabled {
         b.on_click(on_click)
     } else {
@@ -331,7 +250,7 @@ pub fn action_button_sm(
     enabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let b = button_base(id, kind, None, label.into(), true, enabled);
+    let b = button_styled(id, kind, None, label.into(), BTN_SM, enabled);
     if enabled {
         b.on_click(on_click)
     } else {
@@ -346,7 +265,7 @@ pub fn icon_action_button(
     label: impl Into<SharedString>,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    button_base(id, kind, Some(ic), label.into(), false, true).on_click(on_click)
+    button_styled(id, kind, Some(ic), label.into(), BTN_MD, true).on_click(on_click)
 }
 
 pub fn icon_button_sm(
@@ -357,7 +276,7 @@ pub fn icon_button_sm(
     enabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let b = button_base(id, kind, Some(ic), label.into(), true, enabled);
+    let b = button_styled(id, kind, Some(ic), label.into(), BTN_SM, enabled);
     if enabled {
         b.on_click(on_click)
     } else {
@@ -365,35 +284,72 @@ pub fn icon_button_sm(
     }
 }
 
-/// Round icon-only button.
-pub fn icon_button(
+/// Square 32×32 flat icon button used in headers and toolbars.
+pub fn icon_flat(
     id: impl Into<ElementId>,
     ic: Icon,
-    size: f32,
+    active: bool,
     enabled: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let b = div()
+    div()
         .id(id)
-        .flex_none()
         .flex()
+        .flex_none()
         .items_center()
         .justify_center()
-        .size(px(30.))
-        .rounded_full()
+        .size(px(32.))
+        .rounded(px(theme::R_SM))
+        .when(active, |d| {
+            d.bg(theme::bar_fill()).text_color(theme::text_primary())
+        })
+        .when(!active, |d| d.text_color(theme::text_muted()))
+        .when(!enabled, |d| d.opacity(0.35).cursor_not_allowed())
         .when(enabled, |d| {
             d.cursor_pointer()
-                .hover(|s| s.bg(theme::ink_a(0.09)))
+                .hover(|s| s.bg(theme::nav_hover()))
                 .on_click(on_click)
         })
-        .when(!enabled, |d| d.opacity(0.3))
-        .child(icon(ic, px(size), theme::text_muted()));
-    b
+        .child(icon(
+            ic,
+            px(16.),
+            if active {
+                Hsla::from(theme::text_primary())
+            } else {
+                Hsla::from(theme::text_muted())
+            },
+        ))
+}
+
+/// Flat text link in accent colour (or muted/given colour).
+pub fn link_text(
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    color: impl Into<Hsla>,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .gap(px(4.))
+        .h(px(30.))
+        .px(px(10.))
+        .rounded(px(theme::R_SM))
+        .cursor_pointer()
+        .whitespace_nowrap()
+        .text_size(px(13.))
+        .font_weight(theme::W_500)
+        .text_color(color.into())
+        .hover(|s| s.bg(theme::nav_hover()))
+        .on_click(on_click)
+        .child(label.into())
 }
 
 pub fn toggle(id: impl Into<ElementId>, on: bool, disabled: bool) -> Stateful<Div> {
+    let knob_size = theme::TOGGLE_KNOB;
     let left = if on {
-        theme::TOGGLE_W - theme::TOGGLE_KNOB - 3.
+        theme::TOGGLE_W - knob_size - 3.
     } else {
         3.
     };
@@ -403,33 +359,132 @@ pub fn toggle(id: impl Into<ElementId>, on: bool, disabled: bool) -> Stateful<Di
         .flex_none()
         .w(px(theme::TOGGLE_W))
         .h(px(theme::TOGGLE_H))
-        .rounded_full()
+        .rounded(px(theme::TOGGLE_H / 2.))
         .bg(if on {
-            theme::accent().into()
+            theme::accent()
         } else {
             theme::toggle_off()
         })
-        .when(disabled, |d| d.opacity(0.4).cursor_not_allowed())
+        .when(disabled, |d| d.opacity(0.5))
         .when(!disabled, |d| d.cursor_pointer())
         .child(
             div()
                 .absolute()
                 .top(px(3.))
                 .left(px(left))
-                .size(px(theme::TOGGLE_KNOB))
+                .size(px(knob_size))
                 .rounded_full()
-                .bg(theme::white_a(1.))
-                .shadow(vec![BoxShadow {
-                    color: theme::shadow_a(0.4),
-                    offset: point(px(0.), px(1.)),
-                    blur_radius: px(3.),
-                    spread_radius: px(0.),
-                    inset: false,
-                }]),
+                .bg(if on {
+                    theme::toggle_knob_on()
+                } else {
+                    theme::toggle_knob_off()
+                }),
         )
 }
 
-/// Segmented pill tabs.
+pub fn checkbox_small(
+    id: impl Into<ElementId>,
+    checked: bool,
+    disabled: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(18.))
+        .rounded(px(4.))
+        .border_1()
+        .border_color(if checked {
+            theme::accent().into()
+        } else {
+            theme::border_hsla()
+        })
+        .bg(if checked {
+            theme::accent().into()
+        } else {
+            Hsla::from(rgb(0x1b1b1a))
+        })
+        .when(disabled, |d| d.opacity(0.45).cursor_not_allowed())
+        .when(!disabled, |d| d.cursor_pointer().on_click(on_click))
+        .when(checked, |d| d.child(icon(Icon::Check, px(14.), theme::on_accent())))
+}
+
+pub fn radio(
+    id: impl Into<ElementId>,
+    selected: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .flex()
+        .flex_none()
+        .items_center()
+        .justify_center()
+        .size(px(16.))
+        .rounded_full()
+        .border_1()
+        .border_color(if selected {
+            theme::accent().into()
+        } else {
+            theme::border_hsla()
+        })
+        .cursor_pointer()
+        .on_click(on_click)
+        .when(selected, |d| {
+            d.child(div().size(px(8.)).rounded_full().bg(theme::accent()))
+        })
+}
+
+// ---------------------------------------------------------------------------
+// Tabs & dropdowns
+// ---------------------------------------------------------------------------
+
+/// Flat tab strip used by game pages.
+pub fn nav_tabs<T: Copy + PartialEq + 'static, L: Clone + Into<SharedString>>(
+    id: &str,
+    items: &[(T, L)],
+    active: T,
+    on_select: impl Fn(T, &mut Window, &mut App) + 'static,
+) -> Div {
+    let on_select = Rc::new(on_select);
+    let mut row = div().flex().items_center().gap(px(2.)).min_w_0();
+    for (i, (value, label)) in items.iter().enumerate() {
+        let is_active = *value == active;
+        let v = *value;
+        let cb = on_select.clone();
+        row = row.child(
+            div()
+                .id(SharedString::from(format!("{id}-tab-{i}")))
+                .flex()
+                .flex_none()
+                .items_center()
+                .h(px(32.))
+                .px(px(12.))
+                .rounded(px(theme::R_SM))
+                .text_size(px(13.))
+                .font_weight(theme::W_500)
+                .cursor_pointer()
+                .whitespace_nowrap()
+                .text_color(if is_active {
+                    theme::text_primary()
+                } else {
+                    theme::text_secondary()
+                })
+                .when(is_active, |d| d.bg(theme::bar_fill()))
+                .when(!is_active, |d| {
+                    d.hover(|s| s.bg(theme::nav_hover()).text_color(theme::text_primary()))
+                })
+                .on_click(move |_, w, cx| cb(v, w, cx))
+                .child(label.clone().into()),
+        );
+    }
+    row
+}
+
+/// Compact segmented options (filters, log level, etc.).
 pub fn tabs<T: Copy + PartialEq + 'static, L: Clone + Into<SharedString>>(
     id: &str,
     items: &[(T, L)],
@@ -437,55 +492,94 @@ pub fn tabs<T: Copy + PartialEq + 'static, L: Clone + Into<SharedString>>(
     on_select: impl Fn(T, &mut Window, &mut App) + 'static,
 ) -> Div {
     let on_select = Rc::new(on_select);
-    let mut track = div()
-        .id(SharedString::from(format!("{id}-seg")))
-        .flex()
-        .items_center()
-        .gap(px(2.))
-        .p(px(4.))
-        .flex_wrap()
-        .max_w_full()
-        .rounded(px(18.))
-        .bg(theme::seg_track());
+    let mut row = div().flex().flex_wrap().items_center().gap(px(2.)).min_w_0();
     for (i, (value, label)) in items.iter().enumerate() {
         let is_active = *value == active;
         let v = *value;
         let cb = on_select.clone();
-        track = track.child(
+        row = row.child(
             div()
-                .id(SharedString::from(format!("{id}-tab-{i}")))
+                .id(SharedString::from(format!("{id}-opt-{i}")))
+                .flex()
                 .flex_none()
-                .px(px(12.))
-                .py(px(6.))
-                .rounded_full()
-                .text_size(px(13.))
+                .items_center()
+                .h(px(28.))
+                .px(px(10.))
+                .rounded(px(theme::R_SM))
+                .text_size(px(12.5))
+                .font_weight(theme::W_500)
+                .cursor_pointer()
                 .whitespace_nowrap()
                 .text_color(if is_active {
-                    theme::text_bright()
+                    theme::text_primary()
                 } else {
-                    theme::seg_text().into()
+                    theme::text_secondary()
                 })
-                .when(is_active, |d| d.bg(theme::seg_active()))
-                .cursor_pointer()
-                .on_click(move |_ev, w, cx| cb(v, w, cx))
+                .when(is_active, |d| d.bg(theme::bar_fill()))
                 .when(!is_active, |d| {
-                    d.hover(|s| s.text_color(theme::text_bright()))
+                    d.hover(|s| s.bg(theme::nav_hover()).text_color(theme::text_primary()))
                 })
+                .on_click(move |_, w, cx| cb(v, w, cx))
                 .child(label.clone().into()),
         );
     }
-    div().flex().min_w_0().child(track)
+    row
 }
 
-/// The glass input surface shared by inputs, textareas and selects.
+/// Dropdown trigger that matches the design's dark select control.
+pub fn dropdown(
+    id: impl Into<SharedString>,
+    label: impl Into<SharedString>,
+    height: f32,
+    enabled: bool,
+    menu: impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static,
+) -> AnyElement {
+    let id: SharedString = id.into();
+    let trigger_id: ElementId = SharedString::from(format!("dd-{id}")).into();
+    let mut b = Button::new(trigger_id)
+        .label(label.into())
+        .ghost()
+        .h(px(height))
+        .px(px(12.))
+        .rounded(px(theme::R_SM))
+        .bg(theme::bar_fill())
+        .text_color(theme::text_primary())
+        .text_size(px(13.))
+        .font_weight(theme::W_500)
+        .child(icon(Icon::ChevronDown, px(14.), theme::text_muted()));
+    if !enabled {
+        b = b.disabled(true).opacity(0.5);
+    }
+    b.dropdown_menu(menu).into_any_element()
+}
+
+pub fn menu_choice(
+    label: impl Into<SharedString>,
+    selected: bool,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> PopupMenuItem {
+    let label: SharedString = label.into();
+    let label = if selected {
+        SharedString::from(format!("• {label}"))
+    } else {
+        label
+    };
+    PopupMenuItem::new(label).checked(selected).on_click(on_click)
+}
+
+// ---------------------------------------------------------------------------
+// Inputs
+// ---------------------------------------------------------------------------
+
 pub fn input_surface() -> Div {
     div()
         .rounded(px(theme::R_INPUT))
         .bg(theme::input_fill())
         .border_1()
-        .border_color(theme::input_border())
+        .border_color(theme::border_hsla())
         .font_family(theme::font_body())
-        .text_size(px(14.))
+        .text_size(px(13.))
+        .line_height(px(20.))
         .text_color(theme::text_primary())
 }
 
@@ -551,12 +645,16 @@ pub fn on_commit<V: 'static>(
 }
 
 pub fn input_box(input: &Entity<InputState>, disabled: bool) -> Div {
+    input_box_sized(input, disabled, theme::INPUT_H)
+}
+
+pub fn input_box_sized(input: &Entity<InputState>, disabled: bool, height: f32) -> Div {
     input_surface()
         .relative()
         .flex()
         .items_center()
         .w_full()
-        .h(px(theme::INPUT_H))
+        .h(px(height))
         .px(px(12.))
         .when(disabled, |d| d.opacity(0.5))
         .child(
@@ -568,15 +666,24 @@ pub fn input_box(input: &Entity<InputState>, disabled: bool) -> Div {
 }
 
 pub fn search_box(input: &Entity<InputState>) -> Div {
-    input_surface()
-        .relative()
+    search_box_sized(input, false, theme::INPUT_H)
+}
+
+pub fn search_box_sized(input: &Entity<InputState>, filled: bool, height: f32) -> Div {
+    div()
         .flex()
         .items_center()
-        .gap(px(8.))
+        .gap(px(10.))
         .w_full()
-        .h(px(theme::INPUT_H))
-        .px(px(12.))
-        .child(icon(Icon::Search, px(15.), theme::text_muted()))
+        .h(px(height))
+        .px(px(10.))
+        .rounded(px(theme::R_SM))
+        .when(filled, |d| d.bg(theme::search_fill()))
+        .when(!filled, |d| {
+            d.border_1().border_color(theme::border_hsla())
+        })
+        .text_color(theme::text_muted())
+        .child(icon(Icon::Search, px(16.), theme::text_muted()))
         .child(
             div()
                 .flex_1()
@@ -589,226 +696,85 @@ pub fn textarea_box(state: &Entity<TextareaState>, rows: usize) -> Div {
     input_surface()
         .relative()
         .w_full()
-        .h(px(rows as f32 * 20. + 22.))
-        .px(px(12.))
-        .py(px(10.))
+        .h(px(rows as f32 * 20. + 24.))
+        .px(px(14.))
+        .py(px(12.))
         .child(Textarea::new(state).appearance(false).h_full())
 }
 
-pub fn switch_row(
-    id: &'static str,
-    title: impl Into<SharedString>,
-    description: Option<&str>,
-    on: bool,
-    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let title: SharedString = title.into();
+pub fn code_textarea(state: &Entity<TextareaState>) -> Div {
     div()
-        .id(id)
-        .flex()
-        .items_center()
-        .justify_between()
-        .gap(px(16.))
+        .relative()
         .w_full()
-        .py(px(10.))
-        .cursor_pointer()
-        .on_click(on_click)
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_w_0()
-                .gap(px(2.))
-                .child(
-                    div()
-                        .text_size(px(14.))
-                        .text_color(theme::text_primary())
-                        .child(title),
-                )
-                .when_some(description.map(str::to_string), |d, desc| {
-                    d.child(
-                        div()
-                            .text_size(px(12.))
-                            .line_height(px(16.))
-                            .text_color(theme::text_dim())
-                            .child(desc),
-                    )
-                }),
-        )
-        .child(toggle(SharedString::from(format!("{id}-sw")), on, false))
+        .flex_1()
+        .min_h(px(120.))
+        .rounded(px(theme::R_MD))
+        .bg(theme::input_fill())
+        .border_1()
+        .border_color(theme::border_hsla())
+        .px(px(16.))
+        .py(px(14.))
+        .font_family(theme::font_mono())
+        .text_size(px(13.))
+        .line_height(px(22.))
+        .text_color(theme::body_text())
+        .child(Textarea::new(state).appearance(false).size_full())
 }
+
+// ---------------------------------------------------------------------------
+// Banners, progress, dividers, rows
+// ---------------------------------------------------------------------------
 
 pub fn divider() -> Div {
-    div().h(px(1.)).w_full().bg(theme::row_separator())
+    div().h(px(1.)).w_full().bg(theme::line_color())
 }
 
-/// Modal glass dialog with backdrop. `on_close` is called by the X button and backdrop click.
-pub fn dialog(
-    id: SharedString,
-    title: impl Into<SharedString>,
-    width: f32,
-    body: AnyElement,
-    footer: Option<AnyElement>,
-    on_close: impl Fn(&mut Window, &mut App) + 'static,
-) -> AnyElement {
-    let on_close = Rc::new(on_close);
-    let close_cb = on_close.clone();
-    let close_id = SharedString::from(format!("{id}-close"));
-    let header = div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_between()
-        .gap(px(16.))
-        .pl(px(26.))
-        .pr(px(20.))
-        .pt(px(22.))
-        .pb(px(14.))
-        .child(dialog_title(title))
-        .child(
-            div()
-                .id(close_id)
-                .flex()
-                .flex_none()
-                .items_center()
-                .justify_center()
-                .size(px(32.))
-                .rounded_full()
-                .bg(theme::ink_a(0.08))
-                .cursor_pointer()
-                .hover(|s| s.bg(theme::ink_a(0.14)))
-                .on_click(move |_, w, cx| close_cb(w, cx))
-                .child(icon(Icon::Close, px(16.), theme::text_primary())),
-        );
-    let content = div()
-        .id(SharedString::from(format!("{id}-content")))
-        .flex_1()
-        .min_h_0()
-        .overflow_y_scroll()
-        .px(px(26.))
-        .pb(px(22.))
-        .child(body);
-    let mut card = glass_panel(theme::R_SHEET)
-        .occlude()
-        .flex()
-        .flex_col()
-        .w(px(width))
-        .max_h(relative(0.94))
-        .text_color(theme::text_primary())
-        .font_family(theme::font_body())
-        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(header)
-        .child(content);
-    if let Some(footer) = footer {
-        card = card.child(
-            div()
-                .flex()
-                .flex_none()
-                .justify_end()
-                .items_center()
-                .gap(px(10.))
-                .px(px(26.))
-                .pb(px(22.))
-                .child(footer),
-        );
-    }
-    let backdrop_close = on_close.clone();
-    deferred(
-        div()
-            .id(SharedString::from(format!("{id}-backdrop")))
-            .absolute()
-            .inset_0()
-            .occlude()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(theme::glass_veil())
-            .on_mouse_down(MouseButton::Left, move |_, w, cx| backdrop_close(w, cx))
-            .child(card),
-    )
-    .with_priority(30)
-    .into_any_element()
-}
-
-/// Thin scrollable content column with a centered max width.
-pub fn page_scroll(id: &'static str, child: impl IntoElement) -> Stateful<Div> {
-    div().id(id).size_full().overflow_y_scroll().child(
-        div()
-            .flex()
-            .flex_col()
-            .w_full()
-            .max_w(px(1180.))
-            .mx_auto()
-            .px(px(28.))
-            .pt(px(22.))
-            .pb(px(48.))
-            .gap(px(12.))
-            .child(child),
-    )
-}
-
-pub fn page_header(title: impl Into<SharedString>, subtitle: impl Into<SharedString>) -> Div {
+pub fn banner(text: impl Into<SharedString>, fg: Rgba, bg: Hsla, border: Hsla) -> Div {
+    let text: SharedString = text.into();
     div()
         .flex()
-        .flex_col()
-        .gap(px(4.))
-        .mb(px(6.))
-        .child(page_heading(title))
-        .child(help_text(subtitle))
-}
-
-pub fn empty_card(text: impl Into<SharedString>) -> Div {
-    card_box()
-        .items_center()
-        .justify_center()
-        .py(px(28.))
-        .text_size(px(13.))
-        .text_color(theme::text_muted())
-        .child(text.into())
-}
-
-pub fn row_label_value(label: impl Into<SharedString>, value: impl Into<SharedString>) -> Div {
-    div()
-        .flex()
-        .items_center()
-        .justify_between()
-        .gap(px(16.))
-        .py(px(8.))
-        .child(
-            div()
-                .text_size(px(13.))
-                .text_color(theme::text_muted())
-                .child(label.into()),
-        )
-        .child(
-            div()
-                .text_size(px(13.))
-                .text_color(theme::text_primary())
-                .child(value.into()),
-        )
-}
-
-pub fn kbd(text: impl Into<SharedString>) -> Div {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .px(px(6.))
-        .py(px(1.))
-        .rounded(px(5.))
-        .bg(theme::ink_a(0.08))
+        .items_start()
+        .gap(px(8.))
+        .w_full()
+        .min_w_0()
+        .px(px(12.))
+        .py(px(9.))
+        .rounded(px(theme::R_SM))
+        .bg(bg)
         .border_1()
-        .border_color(theme::ink_a(0.12))
-        .font_family(theme::font_mono())
-        .text_size(px(11.))
-        .line_height(px(16.))
-        .text_color(theme::text_muted())
-        .child(text.into())
+        .border_color(border)
+        .text_size(px(12.5))
+        .line_height(px(18.))
+        .text_color(fg)
+        .child(div().flex_1().min_w_0().child(text))
 }
 
-pub fn _unused(_: Duration) {}
+pub fn error_banner(text: impl Into<SharedString>) -> Div {
+    banner(
+        text,
+        theme::danger_text(),
+        theme::danger_fill(),
+        theme::danger_fill_hover(),
+    )
+}
+
+pub fn success_banner(text: impl Into<SharedString>) -> Div {
+    banner(
+        text,
+        theme::success(),
+        theme::success_fill(),
+        Hsla::from(theme::success()),
+    )
+}
+
+pub fn info_banner(text: impl Into<SharedString>) -> Div {
+    banner(
+        text,
+        theme::text_primary(),
+        theme::accent_wash(),
+        theme::accent_wash_border(),
+    )
+}
 
 pub fn progress_bar(fraction: f32, label: Option<SharedString>) -> Div {
     let frac = fraction.clamp(0.0, 1.0);
@@ -826,49 +792,220 @@ pub fn progress_bar(fraction: f32, label: Option<SharedString>) -> Div {
         .child(
             div()
                 .w_full()
-                .h(px(6.))
-                .rounded_full()
-                .bg(theme::recess_a(0.4))
+                .h(px(4.))
+                .rounded(px(2.))
+                .bg(rgb(0x3a3a37))
                 .overflow_hidden()
                 .child(
                     div()
                         .h_full()
                         .w(relative(frac))
-                        .rounded_full()
+                        .rounded(px(2.))
                         .bg(theme::accent()),
                 ),
         )
 }
 
-/// Small rounded checkbox used in dense tables.
-pub fn checkbox_small(
-    id: impl Into<ElementId>,
-    checked: bool,
-    disabled: bool,
+pub fn switch_row(
+    id: &'static str,
+    title: impl Into<SharedString>,
+    description: Option<&str>,
+    on: bool,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
+    let title: SharedString = title.into();
     div()
         .id(id)
         .flex()
-        .flex_none()
         .items_center()
-        .justify_center()
-        .size(px(18.))
-        .rounded(px(5.))
+        .justify_between()
+        .gap(px(16.))
+        .w_full()
+        .min_h(px(60.))
+        .py(px(8.))
+        .border_t_1()
+        .border_color(theme::line_hsla())
+        .cursor_pointer()
+        .on_click(on_click)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(2.))
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .line_height(px(20.))
+                        .text_color(theme::text_primary())
+                        .child(title),
+                )
+                .when_some(description.map(str::to_string), |d, desc| {
+                    d.child(
+                        div()
+                            .text_size(px(12.))
+                            .line_height(px(18.))
+                            .text_color(theme::text_muted())
+                            .child(desc),
+                    )
+                }),
+        )
+        .child(toggle(SharedString::from(format!("{id}-sw")), on, false))
+}
+
+pub fn setting_row(
+    title: impl Into<SharedString>,
+    description: Option<String>,
+    right: impl IntoElement,
+) -> Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap(px(8.))
+        .w_full()
+        .min_h(px(60.))
+        .py(px(8.))
+        .border_t_1()
+        .border_color(theme::line_hsla())
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .flex_1()
+                .min_w(px(240.))
+                .child(
+                    div()
+                        .text_size(px(14.))
+                        .line_height(px(20.))
+                        .text_color(theme::text_primary())
+                        .child(title.into()),
+                )
+                .when_some(description, |d, desc| {
+                    d.child(
+                        div()
+                            .text_size(px(12.))
+                            .line_height(px(18.))
+                            .text_color(theme::text_muted())
+                            .child(desc),
+                    )
+                }),
+        )
+        .child(div().flex_none().child(right))
+}
+
+// ---------------------------------------------------------------------------
+// Dialogs & overlays
+// ---------------------------------------------------------------------------
+
+/// Modal sheet matching the design: 28px padding, #2A2A28 fill, 12px radius.
+pub fn dialog_sheet(
+    id: SharedString,
+    title: impl Into<SharedString>,
+    width: f32,
+    body: AnyElement,
+    footer: Option<AnyElement>,
+    on_close: impl Fn(&mut Window, &mut App) + 'static,
+    show_close: bool,
+) -> AnyElement {
+    let on_close = Rc::new(on_close);
+    let close_cb = on_close.clone();
+    let close_id = SharedString::from(format!("{id}-close"));
+    let mut card = div()
+        .id(SharedString::from(format!("{id}-sheet")))
+        .occlude()
+        .flex()
+        .flex_col()
+        .w(px(width))
+        .max_w(relative(0.94))
+        .max_h(relative(0.92))
+        .p(px(28.))
+        .rounded(px(theme::R_SHEET))
+        .bg(theme::panel_fill())
         .border_1()
-        .border_color(if checked {
-            theme::accent().into()
-        } else {
-            theme::ink_a(0.22)
-        })
-        .bg(if checked {
-            theme::accent().into()
-        } else {
-            theme::recess_a(0.2)
-        })
-        .when(disabled, |d| d.opacity(0.4).cursor_not_allowed())
-        .when(!disabled, |d| d.cursor_pointer().on_click(on_click))
-        .when(checked, |d| {
-            d.child(icon(Icon::Check, px(13.), theme::on_accent()))
-        })
+        .border_color(theme::border_hsla())
+        .shadow(theme::modal_shadow())
+        .text_color(theme::text_primary())
+        .font_family(theme::font_body())
+        .text_size(px(13.))
+        .line_height(px(20.))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .child(
+            div()
+                .flex()
+                .items_start()
+                .justify_between()
+                .gap(px(12.))
+                .child(div().flex_1().min_w_0().child(dialog_title(title)))
+                .when(show_close, |d| {
+                    let cb = close_cb.clone();
+                    d.child(
+                        div()
+                            .id(close_id)
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size(px(32.))
+                            .mr(px(-8.))
+                            .mt(px(-4.))
+                            .rounded(px(theme::R_SM))
+                            .cursor_pointer()
+                            .hover(|s| s.bg(theme::nav_hover()))
+                            .on_click(move |_, w, cx| cb(w, cx))
+                            .child(icon(Icon::Close, px(16.), theme::text_muted())),
+                    )
+                }),
+        )
+        .child(
+            div()
+                .id(SharedString::from(format!("{id}-content")))
+                .flex_1()
+                .min_h_0()
+                .overflow_y_scroll()
+                .pt(px(8.))
+                .child(body),
+        );
+    if let Some(footer) = footer {
+        card = card.child(
+            div()
+                .flex()
+                .flex_none()
+                .justify_end()
+                .items_center()
+                .gap(px(8.))
+                .pt(px(24.))
+                .child(footer),
+        );
+    }
+    let backdrop_close = on_close;
+    deferred(
+        div()
+            .id(SharedString::from(format!("{id}-backdrop")))
+            .absolute()
+            .inset_0()
+            .occlude()
+            .flex()
+            .items_center()
+            .justify_center()
+            .p(px(24.))
+            .bg(theme::veil())
+            .on_mouse_down(MouseButton::Left, move |_, w, cx| backdrop_close(w, cx))
+            .child(card),
+    )
+    .with_priority(30)
+    .into_any_element()
+}
+
+pub fn dialog(
+    id: SharedString,
+    title: impl Into<SharedString>,
+    width: f32,
+    body: AnyElement,
+    footer: Option<AnyElement>,
+    on_close: impl Fn(&mut Window, &mut App) + 'static,
+) -> AnyElement {
+    dialog_sheet(id, title, width, body, footer, on_close, true)
 }

@@ -14,12 +14,9 @@ use crate::steam::LoaderHint;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
-    Home,
+    Library,
+    Game,
     Add,
-    Manage,
-    Builds,
-    Tools,
-    Mode,
     Fixes,
     Downloads,
     Settings,
@@ -29,18 +26,52 @@ pub enum Page {
 impl Page {
     pub fn title(self) -> &'static str {
         match self {
-            Page::Home => "Home",
-            Page::Add => "Add",
-            Page::Manage => "Manage",
-            Page::Builds => "Depots",
-            Page::Tools => "Tools",
-            Page::Mode => "Mode",
+            Page::Library => "Library",
+            Page::Game => "Game",
+            Page::Add => "Discover",
             Page::Fixes => "Fixes",
             Page::Downloads => "Downloads",
             Page::Settings => "Settings",
             Page::Sources => "Sources",
         }
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum GameTab {
+    Overview,
+    Depots,
+    Achievements,
+    Stats,
+    Launch,
+    Fixes,
+}
+
+impl GameTab {
+    pub fn title(self) -> &'static str {
+        match self {
+            GameTab::Overview => "Overview",
+            GameTab::Depots => "Depots",
+            GameTab::Achievements => "Achievements",
+            GameTab::Stats => "Stats",
+            GameTab::Launch => "Launch options",
+            GameTab::Fixes => "Fixes",
+        }
+    }
+}
+
+/// Cached per-game summary rendered on library cards and detail panes.
+#[derive(Clone, Default)]
+pub struct GameMeta {
+    pub playtime_minutes: Option<i32>,
+    pub playtime_two_weeks_minutes: Option<i32>,
+    pub size_bytes: i64,
+    pub depot_count: usize,
+    pub dlc_count: usize,
+    pub active_pins: usize,
+    pub commented_pins: usize,
+    pub disabled_count: usize,
+    pub preset: String,
 }
 
 #[derive(Clone)]
@@ -128,6 +159,8 @@ pub struct AddState {
     pub suppress_change: bool,
     pub auto_fetch_after_details: bool,
     pub silent_install: bool,
+    pub download_after_sources: bool,
+    pub depot_info: Option<AppDepotInfo>,
 }
 
 impl AddState {
@@ -158,6 +191,8 @@ impl AddState {
             suppress_change: false,
             auto_fetch_after_details: false,
             silent_install: false,
+            download_after_sources: false,
+            depot_info: None,
         }
     }
 }
@@ -177,6 +212,7 @@ pub struct ManageState {
     pub page: usize,
     pub page_size: i32,
     pub backfill_started: bool,
+    pub metas: HashMap<i64, GameMeta>,
 }
 
 impl Default for ManageState {
@@ -196,6 +232,7 @@ impl Default for ManageState {
             page: 0,
             page_size: 24,
             backfill_started: false,
+            metas: HashMap::new(),
         }
     }
 }
@@ -274,19 +311,9 @@ impl Default for BuildsState {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ToolsTab {
-    Playtime,
-    Achievements,
-    Stats,
-    Launch,
-    Drm,
-}
-
 pub struct ToolsState {
     pub games: Vec<LuaTile>,
     pub selected: Option<i64>,
-    pub tab: ToolsTab,
     pub playtime: Option<i32>,
     pub edit_hours: String,
     pub account_id: Option<u32>,
@@ -297,6 +324,7 @@ pub struct ToolsState {
     pub achievement_edits: HashMap<String, bool>,
     pub stat_inputs: HashMap<i32, String>,
     pub achievement_search: String,
+    pub stat_search: String,
     pub launch_state: Option<appinfo::LaunchState>,
     pub launch_edit: Vec<appinfo::LaunchOption>,
     pub launch_loading: bool,
@@ -307,7 +335,6 @@ impl Default for ToolsState {
         Self {
             games: Vec::new(),
             selected: None,
-            tab: ToolsTab::Playtime,
             playtime: None,
             edit_hours: String::new(),
             account_id: None,
@@ -318,6 +345,7 @@ impl Default for ToolsState {
             achievement_edits: HashMap::new(),
             stat_inputs: HashMap::new(),
             achievement_search: String::new(),
+            stat_search: String::new(),
             launch_state: None,
             launch_edit: Vec::new(),
             launch_loading: false,

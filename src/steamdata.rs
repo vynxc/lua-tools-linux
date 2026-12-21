@@ -338,6 +338,15 @@ impl SteamAppInfoCache {
                     .collect()
             })
             .unwrap_or_default();
+        let categories = root
+            .get("categories")
+            .and_then(|c| c.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|i| i.get("description")?.as_str().map(|s| s.to_string()))
+                    .collect()
+            })
+            .unwrap_or_default();
         let platforms = root.get("platforms");
         let flag = |key: &str| {
             platforms
@@ -392,6 +401,7 @@ impl SteamAppInfoCache {
                 .and_then(|v| v.as_str())
                 .map(|s| s.to_string()),
             genres,
+            categories,
             windows: flag("windows"),
             mac: flag("mac"),
             linux: flag("linux"),

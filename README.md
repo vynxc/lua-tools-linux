@@ -9,41 +9,54 @@ manifests, DLC unlocks, usage limits) alongside Hubcap, extra manifest providers
 and future launcher/store sources. It is no longer a LuaTools-branded egui app.
 The old egui UI and the old in-Steam store plugin/CEF frontend were removed.
 
-The new design is a Heronite-inspired dark glass desktop UI (ice-blue accent,
-Cabin/Rubik typography, glass cards, pill buttons). It is written with
-cross-platform GPUI primitives so Windows support can be added without a UI
-rewrite. Screenshots of every page and a full design/data handoff live in
+The desktop UI follows the supplied Steam Library design screens: flat dark
+surfaces (`#222221` page, `#1b1b1a` sidebar), ice-blue accent (`#8fc7db`),
+Red Hat Text / Red Hat Mono typography and compact 6px controls. Screenshots of
+every page and the full design/data handoff live in
 [`docs/ui-design-brief.md`](docs/ui-design-brief.md) and
 [`docs/screenshots/`](docs/screenshots/).
 
 ## Features
 
-- **Home** — library/Steam/loader/source status cards, recently added games with
-  cached cover art, drag-and-drop `.lua`/`.manifest`/`.zip` installs.
-- **Discover** — Steam search / App ID / link, game details, DLC depot info,
-  featured top sellers & new releases, source availability and FastFetch.
-- **Installed** — search, filters (type/genre/year/price/content), sorting,
-  pagination, depots/DLC table, update/delete/open/steam links and per-game
-  actions.
-- **Depots** — Lua editor, manifest pin/disable toggles, saved variants/presets,
-  steamcmd depot metadata (OS/language tags), public manifest fetching and
-  DepotDownloaderMod content downloads.
-- **Tools** — per-game Playtime, Achievements, Stats, Launch options and
-  SteamStub DRM removal.
-- **Steam** — steam-freebooter backend install/update/switch, SLSsteam and
-  Custom modes, live `config.yaml` settings and entry flags.
-- **Fixes** — Denuvo fix listings for installed and all games, with
-  apply/revert and cached metadata.
-- **Downloads** — active queue, pause/resume/retry/cancel/remove and history.
-- **Sources** — connections for LuaTools, Hubcap, extra manifest source
-  templates and Steam.
-- **Settings** — Steam folder override, auto-update/FastFetch/donate keys, DNS
-  mode, updates and links.
+- **Library** — grid and list views of installed luas with cached vertical cover
+  art, search, filters (type/genre/year/price/content), sorting, pagination and
+  a detail pane with Play/Manage, metadata, depots, preset, loader and App ID.
+  Empty and no-match states included; drop `.lua`/`.manifest`/`.zip` files
+  anywhere or use **Add files**.
+- **Game page** — Overview, Depots, Achievements, Stats, Launch options and
+  Fixes tabs for each installed game:
+  - **Overview** — cover art, description, Play/Store page, playtime/size/
+    genre/Metacritic/Linux metadata, achievements preview and Game settings
+    (launch arguments, depot preset, recorded playtime editor, install folder,
+    App ID, Lua update/show/remove, SteamStub DRM removal).
+  - **Depots** — preset choose/save/rename/delete/apply, depot table with
+    selection and Pinned/Latest/Skip versions, manifest fetching, DepotDownloader
+    content downloads, Lua code editor with unsaved-changes bar and Show file.
+  - **Achievements / Stats / Launch options** — search, bulk lock/unlock,
+    stat editing, launch option list/forms (name, executable, arguments, working
+    folder, systems, architecture, beta branch, DLC), dirty-state save bars.
+  - **Fixes** — per-game Denuvo fix/manifest actions and revert.
+- **Discover** — Steam search / App ID / link with featured Top sellers and New
+  releases, search result list, cached detail pane, Add to library, Store page,
+  DLC depot checks and per-source download actions.
+- **Downloads** — active download hero with progress/pause-resume, Up next queue
+  (overwrite review/skip, cancel, retry/remove) and Finished history. Changes
+  apply live without a Steam restart flow.
+- **Fixes** — Denuvo fix listings for installed and all games, with apply/revert
+  and cached metadata.
+- **Sources** — LuaTools connect/disconnect/usage refresh, Hubcap key management,
+  extra manifest URL templates, Steam folder change, loader radio
+  (steam-freebooter / SLSsteam / Custom) and expanded steam-freebooter loader
+  details (install/update/uninstall, paths, live `config.yaml` switches, log
+  level and entry flags).
+- **Settings** — keep games updated automatically, window art tint, donate keys,
+  always-on offline details, FastFetch, metadata/media cache size + clear, DNS
+  mode, about/update check and links.
 - **Local cloud saves** — steam-freebooter injector stores saves under
   `~/.config/steam-freebooter/cloudsave/<account>/<appid>/…` with a loopback
   HTTP blob server (no S3/remote cloud; local Steam AutoCloud RPC backend).
-- **Local metadata & media cache** — details JSON, app list, cover/header art,
-  featured lists, DLC info, fixes, depot metadata and configu are persisted so
+- **Local metadata & media cache** — details JSON, app list, vertical cover and
+  header art, featured lists, DLC info, fixes, depot metadata are persisted so
   pages remain populated offline:
   - `~/.config/luatools/details/<appid>.json`
   - `~/.config/luatools/steam-applist.json`
@@ -53,18 +66,19 @@ rewrite. Screenshots of every page and a full design/data handoff live in
 ## Architecture
 
 - `src/controller/` — UI-agnostic application logic and state:
-  - `state.rs` — all page/UI state types (`Page`, `AddState`, `ManageState`,
-    `BuildsState`, `ToolsState`, `FixesState`, `SourceRowView`, `ConfirmAction`, …)
+  - `state.rs` — page/UI state types (`Page`, `GameTab`, `GameMeta`,
+    `AddState`, `ManageState`, `BuildsState`, `ToolsState`, `FixesState`,
+    `SourceRowView`, `ConfirmAction`, …)
   - `mod.rs` — `Controller`: core services, tokio runtime, background task queue,
     file watcher, startup tasks, cached image loading, drag/drop, startup URL
   - `actions.rs`, `actions_ext.rs` — refreshes, search, downloads, fixes, tools,
-    mode, settings, sources and confirm flows
-  - `util.rs` — pure helpers
-- `src/ui/` — GPUI presentation only (no backend I/O):
-  - `mod.rs` — `AppView`, sidebar/shell/backdrop, render loop polling controller
-  - `theme.rs`, `widgets.rs`, `icons.rs`, `assets.rs`, `overlays.rs`
-  - `pages/` — `home`, `add`, `manage`, `builds`, `tools`, `mode`, `fixes`,
-    `downloads`, `sources`, `settings`
+    loader/steam-freebooter config, settings, sources and confirm flows
+  - `util.rs` — pure helpers (formatting, URLs, Lua text toggles)
+- `src/ui/` — GPUI presentation only:
+  - `mod.rs` — `AppView`, sidebar/shell, render loop polling controller
+  - `theme.rs`, `widgets.rs`, `icons.rs`, `assets.rs`, `inputs.rs`, `overlays.rs`
+  - `pages/` — `library`, `game`, `discover`, `downloads`, `fixes`, `sources`,
+    `settings`
 - Existing backend modules remain: `api`, `appinfo`, `auth`, `cache`, `config`,
   `core`, `depotdl`, `downloads`, `fixes`, `freebooter`, `gamestats`,
   `http_util`, `installer`, `lua`, `manifest`, `models`, `net`, `paths`,
@@ -103,18 +117,17 @@ The optional DepotDownloaderMod sidecar (`vendor/depotdownloader`, Linux x64
   `dispatch`, `depot-download`, `launch`, `stats`, `stats-set`, `ach-set`,
   `serve`, `update-check`).
 - Screenshot/design iteration env vars:
-  - `LUATOOLS_START_PAGE=home|add|manage|builds|tools|mode|fixes|downloads|sources|settings`
-  - `LUATOOLS_START_TOOL_TAB=playtime|achievements|stats|launch|drm`
-  - `LUATOOLS_DEBUG_MODAL=onboarding|signin`
-  - `LUATOOLS_FIXED_BOUNDS=1`, `LUATOOLS_DEBUG_BOUNDS=1`
+  - `LUATOOLS_START_PAGE=library|game|add|fixes|downloads|sources|settings`
+  - `LUATOOLS_START_TOOL_TAB=overview|depots|achievements|stats|launch|fixes`
+  - `LUATOOLS_DEBUG_MODAL=onboarding|signin|hubcap|addsource|steam|playtime`
+  - `LUATOOLS_FIXED_BOUNDS=1` (1440×900), `LUATOOLS_DEBUG_BOUNDS=1`
 
 ## Attribution
 
-- Theme/design language inspired by [Heronite](https://github.com/RafaelGoulartB/Heronite)
-  (GPL-3.0-only); see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
-- Fonts: Cabin, Rubik, Noto Sans Mono (SIL OFL 1.1; bundled under
-  `assets/fonts/`, license in `licenses/OFL-1.1.txt`).
-- Icons: subset of Material Icons via `@mui/icons-material` (Apache-2.0 / MIT;
-  license texts in `licenses/`).
+- Design tokens and layout follow the supplied **Steam Library - Screens**
+  design screens.
+- Fonts: Red Hat Text (400/500/600) and Red Hat Mono (400/500) — SIL OFL 1.1,
+  bundled under `assets/fonts/`, license in `licenses/OFL-1.1.txt`.
+- Icons: custom stroke SVG subset under `assets/icons/ui-*.svg`.
 - steam-freebooter injector: AGPL-3.0-or-later (`vendor/freebooter/`).
 - DepotDownloaderMod: GPL-2.0 (`vendor/depotdownloader/`).

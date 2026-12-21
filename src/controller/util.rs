@@ -6,6 +6,41 @@ use regex::Regex;
 
 use crate::steam::LoaderHint;
 
+/// Vertical 2:3 Steam library capsule used by the grid view.
+pub fn game_cover_url(app_id: i64) -> String {
+    format!(
+        "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/{app_id}/library_600x900_2x.jpg"
+    )
+}
+
+/// Formats bytes with binary units as shown in the library/detail panes.
+pub fn format_size_binary(bytes: i64) -> String {
+    if bytes <= 0 {
+        return "—".into();
+    }
+    let units = ["B", "KiB", "MiB", "GiB", "TiB"];
+    let mut value = bytes as f64;
+    let mut idx = 0;
+    while value >= 1024.0 && idx < units.len() - 1 {
+        value /= 1024.0;
+        idx += 1;
+    }
+    if idx == 0 {
+        format!("{} {}", value as i64, units[idx])
+    } else {
+        format!("{value:.1} {}", units[idx])
+    }
+}
+
+pub fn format_playtime(minutes: i32) -> String {
+    let mins = minutes.max(0);
+    if mins >= 60 {
+        format!("{}h {}m", mins / 60, mins % 60)
+    } else {
+        format!("{mins}m")
+    }
+}
+
 pub fn format_bytes(bytes: i64) -> String {
     if bytes <= 0 {
         return "0 B".into();

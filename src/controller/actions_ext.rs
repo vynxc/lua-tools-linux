@@ -11,7 +11,9 @@ use crate::config;
 use crate::downloads::DownloadItemView;
 use crate::freebooter;
 use crate::installer::LuaInstaller;
+use crate::lua;
 use crate::models::*;
+use crate::paths;
 use crate::steam::{self};
 
 use super::*;
@@ -87,6 +89,194 @@ impl Controller {
             .unwrap_or_else(|| steam_header_url(&appid))
     }
 
+    // -----------------------------------------------------------------------
+    // Game page / library helpers
+    // -----------------------------------------------------------------------
+
+    pub fn open_game(&mut self, app_id: i64, tab: GameTab) {
+        self.manage.selected = Some(app_id);
+        self.game_tab = tab;
+        if self.page != Page::Game {
+            self.page = Page::Game;
+            self.rearm_file_watcher();
+        }
+        self.ensure_game_loaded(app_id);
+        if tab == GameTab::Fixes {
+            let name = self
+                .manage
+                .games
+                .iter()
+                .find(|g| g.app_id == app_id)
+                .map(|g| g.name.clone())
+                .unwrap_or_else(|| format!("App {app_id}"));
+            if self.fixes.selected_app != Some(app_id) {
+                self.select_fix_game(app_id, name);
+            }
+        }
+    }
+
+    pub fn open_game_tab(&mut self, tab: GameTab) {
+        let Some(app_id) = self.manage.selected else {
+            return;
+        };
+        self.open_game(app_id, tab);
+    }
+
+    pub fn ensure_game_loaded(&mut self, app_id: i64) {
+        if self.manage.selected != Some(app_id) {
+            self.manage.selected = Some(app_id);
+        }
+        if self.builds.selected != Some(app_id) {
+            self.builds.games = self.manage.games.clone();
+            self.select_builds_app(app_id);
+        }
+        if self.tools.selected != Some(app_id) {
+            self.tools.games = self.manage.games.clone();
+            self.select_tool_game(app_id);
+        }
+    }
+
+    pub fn game_meta(&self, app_id: i64) -> GameMeta {
+        self.manage.metas.get(&app_id).cloned().unwrap_or_default()
+    }
+
+    pub fn game_install_dir(&self, app_id: i64) -> Option<String> {
+        let root = self.core.valid_steam_root()?;
+        steam::get_install_dir(&root, app_id).map(|p| p.to_string_lossy().to_string())
+    }
+
+    pub fn game_lua_path(&self, app_id: i64) -> Option<PathBuf> {
+        self.manage
+            .games
+            .iter()
+            .find(|g| g.app_id == app_id)
+            .map(|g| g.path.clone())
+    }
+
+    pub fn game_lua_text(&self, app_id: i64) -> String {
+        let path = self
+            .core
+            .vault()
+            .live_path(app_id)
+            .or_else(|| self.game_lua_path(app_id));
+        path.and_then(|p| std::fs::read_to_string(p).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn set_library_search(&mut self, value: String) {
+        self.manage.search = value;
+        self.manage.page = 0;
+        if self.page != Page::Library {
+            self.set_page(Page::Library);
+        }
+    }
+
+    pub fn refresh_luatools_status(&mut self) {
+        if !self.auth.is_signed_in {
+            self.open_sign_in(None);
+            return;
+        }
+        let core = self.core.clone();
+        self.spawn(async move {
+            let usage = core.api.get_standard_usage().await;
+            let supporter = core.api
+                .get_supporter_status()
+                .await
+                .map(|s| s.is_supporter)
+                .unwrap_or(false);
+            let snapshot = core.auth.snapshot();
+            Box::new(move |app: &mut Controller| {
+                app.auth = snapshot;
+                app.usage = usage;
+                app.supporter = supporter;
+                app.toast("LuaTools", "Connection refreshed.", false);
+            })
+        });
+    }
+
+    pub fn add_to_library(&mut self) {
+        let Some(details) = self.add.details.clone() else {
+            return;
+        };
+        if details.is_dlc() {
+            if self.add.dlc_info.is_none() && !self.add.dlc_loading {
+                self.fetch_sources();
+            } else if self.add.dlc_info.is_some() {
+                self.download_dlc();
+            }
+            return;
+        }
+        if self.add.checking {
+            return;
+        }
+        if !self.add.sources_loaded {
+            self.add.download_after_sources = true;
+            self.fetch_sources();
+            return;
+        }
+        if let Some(row) = self.add.sources.iter().find(|r| r.can_download()).cloned() {
+            self.start_manifest_download(&row.name, row.needs_key, false);
+        } else {
+            let needs_auth = self
+                .add
+                .sources
+                .iter()
+                .any(|r| r.requires_luatools_auth());
+            if needs_auth && self.core.auth.is_guest() {
+                self.open_sign_in(Some("Sign in with Discord to download."));
+            } else if self.add.sources.iter().any(|r| r.needs_key && r.locked) {
+                self.add.error =
+                    Some("Add an API key in Sources to unlock the available provider.".into());
+            } else {
+                self.add.error = Some("No available sources found for this game".into());
+            }
+        }
+    }
+
+    pub fn set_window_tint(&mut self, value: bool) {
+        self.core.settings.set_window_tint(value);
+    }
+
+    pub fn cache_size_bytes(&self) -> u64 {
+        fn dir_size(dir: &std::path::Path) -> u64 {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return 0;
+            };
+            let mut total = 0u64;
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if let Ok(meta) = entry.metadata() {
+                    if meta.is_dir() {
+                        total += dir_size(&path);
+                    } else {
+                        total += meta.len();
+                    }
+                }
+            }
+            total
+        }
+        dir_size(&paths::config_dir().join("cache")) + dir_size(&paths::details_dir())
+    }
+
+    pub fn cache_location(&self) -> String {
+        paths::config_dir().to_string_lossy().to_string()
+    }
+
+    pub fn clear_metadata_cache(&mut self) {
+        let _ = std::fs::remove_dir_all(paths::config_dir().join("cache"));
+        let _ = std::fs::remove_dir_all(paths::details_dir());
+        self.image_bytes.clear();
+        self.pending_images.clear();
+        self.manage.metas.clear();
+        self.toast(
+            "Cache",
+            "Local metadata, depot details and cover art cache cleared.",
+            false,
+        );
+        self.refresh_home();
+        self.refresh_manage();
+    }
+
     pub fn copy_notice(&mut self, value: &str) {
         self.toast("Copied", format!("App ID {value}"), false);
     }
@@ -132,6 +322,10 @@ impl Controller {
         self.on_add_search_changed(&value);
     }
 
+    pub fn update_add_depot_info(&mut self, info: Option<AppDepotInfo>) {
+        self.add.depot_info = info;
+    }
+
     pub fn submit_add_search(&mut self) {
         let value = self.add.search_text.trim().to_string();
         if value.is_empty() {
@@ -165,6 +359,9 @@ impl Controller {
                 app.add.searching = false;
                 app.add.results_open = !filtered.is_empty();
                 app.add.results = filtered;
+                if let Some(first) = app.add.results.first().cloned() {
+                    app.load_details_debounced(first.app_id.to_string(), 0);
+                }
             })
         });
     }
@@ -234,18 +431,11 @@ impl Controller {
     }
 
     pub fn manage_open_builds(&mut self, app_id: i64) {
-        self.manage.selected = Some(app_id);
-        self.builds.games = self.manage.games.clone();
-        self.set_page(Page::Builds);
-        self.select_builds_app(app_id);
+        self.open_game(app_id, GameTab::Depots);
     }
 
     pub fn manage_open_tools(&mut self, app_id: i64) {
-        self.manage.selected = Some(app_id);
-        self.tools.games = self.manage.games.clone();
-        self.tools.selected = Some(app_id);
-        self.set_page(Page::Tools);
-        self.select_tool_game(app_id);
+        self.open_game(app_id, GameTab::Overview);
     }
 
     pub fn confirm_delete_lua(&mut self, app_id: i64, name: String) {
@@ -406,7 +596,10 @@ impl Controller {
             .take(page_size)
             .cloned()
             .collect();
-        if self.manage.selected.is_none() {
+        if !page_games
+            .iter()
+            .any(|g| self.manage.selected == Some(g.app_id))
+        {
             self.manage.selected = page_games.first().map(|g| g.app_id);
         }
         (page_games, total, total_pages)
@@ -758,8 +951,26 @@ impl Controller {
     // Tools page
     // -----------------------------------------------------------------------
 
-    pub fn tools_set_tab(&mut self, tab: ToolsTab) {
-        self.tools.tab = tab;
+    pub fn game_set_tab(&mut self, tab: GameTab) {
+        self.game_tab = tab;
+        if self.page == Page::Game && tab == GameTab::Fixes {
+            if let Some(app_id) = self.manage.selected {
+                let name = self
+                    .manage
+                    .games
+                    .iter()
+                    .find(|g| g.app_id == app_id)
+                    .map(|g| g.name.clone())
+                    .unwrap_or_else(|| format!("App {app_id}"));
+                if self.fixes.selected_app != Some(app_id) {
+                    self.select_fix_game(app_id, name);
+                }
+            }
+        }
+    }
+
+    pub fn tools_set_tab(&mut self, tab: GameTab) {
+        self.game_set_tab(tab);
     }
 
     pub fn tools_set_playtime_hours_input(&mut self, value: String) {
@@ -869,6 +1080,31 @@ impl Controller {
     pub fn tools_delete_launch_option(&mut self, index: usize) {
         if index < self.tools.launch_edit.len() && self.tools.launch_edit.len() > 1 {
             self.tools.launch_edit.remove(index);
+        }
+    }
+
+    pub fn tools_toggle_launch_os(&mut self, index: usize, os: &str) {
+        let Some(opt) = self.tools.launch_edit.get_mut(index) else {
+            return;
+        };
+        let mut parts: Vec<String> = opt
+            .os_list
+            .split(',')
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let os_lower = os.to_ascii_lowercase();
+        if let Some(pos) = parts.iter().position(|p| *p == os_lower) {
+            parts.remove(pos);
+        } else {
+            parts.push(os_lower);
+        }
+        opt.os_list = parts.join(", ");
+    }
+
+    pub fn tools_set_launch_arch(&mut self, index: usize, arch: &str) {
+        if let Some(opt) = self.tools.launch_edit.get_mut(index) {
+            opt.os_arch = arch.to_string();
         }
     }
 
@@ -1038,6 +1274,66 @@ impl Controller {
         if !self.builds.selected_depots.remove(&depot_id) {
             self.builds.selected_depots.insert(depot_id);
         }
+    }
+
+    pub fn builds_set_depot_version(&mut self, depot_id: i64, version: &str) {
+        let Some(app_id) = self.builds.selected else {
+            return;
+        };
+        let parsed = lua::parse_text(&self.builds.editor_text, app_id);
+        let active = parsed.entries.iter().any(|e| e.id == depot_id);
+        let disabled = parsed.disabled_entries.iter().any(|e| e.id == depot_id);
+        match version {
+            "Skip" => {
+                if active {
+                    self.builds.editor_text =
+                        toggle_addappid_text(&self.builds.editor_text, depot_id);
+                    self.save_builds_editor(false);
+                }
+            }
+            "Latest" => {
+                if disabled {
+                    self.builds.editor_text =
+                        toggle_addappid_text(&self.builds.editor_text, depot_id);
+                }
+                let parsed_now = lua::parse_text(&self.builds.editor_text, app_id);
+                if parsed_now.active_pins.contains_key(&depot_id) {
+                    self.builds.editor_text =
+                        toggle_manifest_pin_text(&self.builds.editor_text, depot_id);
+                }
+                self.save_builds_editor(false);
+            }
+            "Pinned" => {
+                if disabled {
+                    self.builds.editor_text =
+                        toggle_addappid_text(&self.builds.editor_text, depot_id);
+                }
+                let parsed_now = lua::parse_text(&self.builds.editor_text, app_id);
+                if !parsed_now.active_pins.contains_key(&depot_id) {
+                    if parsed_now.commented_pins.contains_key(&depot_id) {
+                        self.builds.editor_text =
+                            toggle_manifest_pin_text(&self.builds.editor_text, depot_id);
+                    } else if let Some(info) = self.builds.depot_info.as_ref() {
+                        if let Some(depot) = info.depots.iter().find(|d| d.id == depot_id) {
+                            if let Some(manifest) = depot.public_manifest_id.as_ref() {
+                                if !self.builds.editor_text.ends_with('\n') {
+                                    self.builds.editor_text.push('\n');
+                                }
+                                self.builds.editor_text.push_str(&format!(
+                                    "setManifestid({depot_id}, \"{manifest}\")\n"
+                                ));
+                            }
+                        }
+                    }
+                }
+                self.save_builds_editor(false);
+            }
+            _ => {}
+        }
+    }
+
+    pub fn builds_choose_out_dir(&mut self, path: PathBuf) {
+        self.builds.depot_out_dir = path.to_string_lossy().to_string();
     }
 
     pub fn builds_open_out_dir(&self) {
