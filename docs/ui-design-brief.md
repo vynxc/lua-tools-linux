@@ -308,8 +308,9 @@ Centered 720px column under the 52px top strip; title row `Sources` (24px) +
   - Configured extra sources — name, id · URL template, Discord link, Remove.
 - **Steam on this computer:** Steam folder row with path + Change (opens Steam
   folder modal: input, detected path, Reset to auto, Open stplug-in, Save);
-  Loader fieldset with radio rows for steam-freebooter / SLSsteam / Custom with
-  detection hints; selecting calls `choose_mode`.
+  Loader section showing the single supported Linux loader, steam-freebooter,
+  with its detected/not-loaded hint. SLSsteam and Custom selectors were removed
+  from the UI; additional loader choices are deferred until Windows support.
 - **Loader details** (replaces the old separate Steam/Mode page): summary row
   with ACTIVE / DEV BUILD / BUNDLED RUNTIME / DETECTED / NOT INSTALLED /
   64-BIT READY/MISSING markers and status line; Switch to this / Check for

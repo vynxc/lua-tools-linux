@@ -45,10 +45,11 @@ every page and the full design/data handoff live in
 - **Fixes** — Denuvo fix listings for installed and all games, with apply/revert
   and cached metadata.
 - **Sources** — LuaTools connect/disconnect/usage refresh, Hubcap key management,
-  extra manifest URL templates, Steam folder change, loader radio
-  (steam-freebooter / SLSsteam / Custom) and expanded steam-freebooter loader
-  details (install/update/uninstall, paths, live `config.yaml` switches, log
-  level and entry flags).
+  extra manifest URL templates, Steam folder change, steam-freebooter loader
+  status (the single Linux loader; extra loader choices are deferred until
+  Windows support) and expanded steam-freebooter loader details
+  (install/update/uninstall, paths, live `config.yaml` switches, log level and
+  entry flags).
 - **Settings** — keep games updated automatically, window art tint, donate keys,
   always-on offline details, FastFetch, metadata/media cache size + clear, DNS
   mode, about/update check and links.
@@ -121,6 +122,14 @@ The optional DepotDownloaderMod sidecar (`vendor/depotdownloader`, Linux x64
   - `LUATOOLS_START_TOOL_TAB=overview|depots|achievements|stats|launch|fixes`
   - `LUATOOLS_DEBUG_MODAL=onboarding|signin|hubcap|addsource|steam|playtime`
   - `LUATOOLS_FIXED_BOUNDS=1` (1440×900), `LUATOOLS_DEBUG_BOUNDS=1`
+
+## Loader note
+
+On Linux the app uses **steam-freebooter** only. If Steam downloads an update at
+startup, its post-update relaunch can happen before the injector is loaded; quit
+and reopen Steam once (or run
+`~/.local/share/steam-freebooter/bin/freebooter-steam`) so the updated client
+picks up steam-freebooter and the lua folder.
 
 ## Attribution
 

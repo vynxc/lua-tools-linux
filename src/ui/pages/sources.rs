@@ -209,61 +209,10 @@ impl AppView {
             ));
         }
 
-        let selected_for_radio = selected_mode.clone();
-        let radio_row = |mode: &'static str, label: &'static str, hint: &'static str, cx: &mut Context<Self>| {
-            let selected = selected_for_radio.eq_ignore_ascii_case(mode);
-            div()
-                .id(SharedString::from(format!("loader-radio-{}", mode)))
-                .flex()
-                .items_center()
-                .gap(px(12.))
-                .min_h(px(32.))
-                .cursor_pointer()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.controller.choose_mode(mode.to_string());
-                    cx.notify();
-                }))
-                .child(
-                    div()
-                        .flex()
-                        .flex_none()
-                        .items_center()
-                        .justify_center()
-                        .size(px(16.))
-                        .rounded_full()
-                        .border_1()
-                        .border_color(if selected {
-                            Hsla::from(theme::accent())
-                        } else {
-                            theme::border_hsla()
-                        })
-                        .when(selected, |d| {
-                            d.child(div().size(px(8.)).rounded_full().bg(theme::accent()))
-                        }),
-                )
-                .child(
-                    div()
-                        .text_size(px(13.))
-                        .line_height(px(20.))
-                        .text_color(theme::text_primary())
-                        .child(label),
-                )
-                .when(!hint.is_empty(), |d| {
-                    d.child(
-                        div()
-                            .text_size(px(12.))
-                            .text_color(theme::text_muted())
-                            .child(hint),
-                    )
-                })
-        };
-        let sf_hint = match loader {
-            LoaderHint::SteamFreebooter => "detected",
-            _ => "",
-        };
-        let sls_hint = match loader {
-            LoaderHint::SlsSteam => "detected",
-            _ => "not found",
+        let sf_hint = if loader == LoaderHint::SteamFreebooter || sf.installed {
+            "detected"
+        } else {
+            "not loaded"
         };
         let loader_field = div()
             .flex()
@@ -274,15 +223,52 @@ impl AppView {
             .border_color(theme::line_hsla())
             .child(
                 div()
-                    .pb(px(10.))
+                    .pb(px(4.))
                     .text_size(px(14.))
                     .font_weight(theme::W_500)
                     .text_color(theme::text_primary())
                     .child("Loader"),
             )
-            .child(radio_row("SteamFreebooter", "steam-freebooter", sf_hint, cx))
-            .child(radio_row("SlsSteam", "SLSsteam", sls_hint, cx))
-            .child(radio_row("Custom", "Custom", "", cx));
+            .child(
+                div()
+                    .pb(px(10.))
+                    .text_size(px(12.))
+                    .line_height(px(18.))
+                    .text_color(theme::text_muted())
+                    .child("steam-freebooter is the native Linux loader used by Steam Library."),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(12.))
+                    .min_h(px(32.))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_none()
+                            .items_center()
+                            .justify_center()
+                            .size(px(16.))
+                            .rounded_full()
+                            .border_1()
+                            .border_color(theme::accent())
+                            .child(div().size(px(8.)).rounded_full().bg(theme::accent())),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(13.))
+                            .line_height(px(20.))
+                            .text_color(theme::text_primary())
+                            .child("steam-freebooter"),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(theme::text_muted())
+                            .child(sf_hint),
+                    ),
+            );
 
         // Loader details
         let mut status_line = if busy {
@@ -336,20 +322,6 @@ impl AppView {
             status_line = "Not installed".into();
         }
         let mut sf_controls = div().flex().flex_wrap().items_center().gap(px(6.));
-        if selected_mode != "SteamFreebooter" {
-            sf_controls = sf_controls.child(
-                button_sm_enabled(
-                    "loader-switch-sf",
-                    ButtonKind::Outline,
-                    "Switch to this",
-                    sf.installed || loader == LoaderHint::SteamFreebooter,
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.controller.choose_mode("SteamFreebooter".into());
-                    cx.notify();
-                })),
-            );
-        }
         if busy {
             sf_controls = sf_controls.child(
                 div()
